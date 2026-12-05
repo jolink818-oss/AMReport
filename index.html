@@ -92,38 +92,37 @@
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen pb-14" x-data="amReportApp()">
 
   <!-- HEADER & NAVIGASI TAB -->
-  <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow no-print">
-    <div class="max-w-5xl mx-auto px-3 py-2.5 space-y-2.5">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-        <div class="flex items-center gap-2.5">
-          <img src="./icon-192.png?v=16" alt="AMReport Logo" class="w-9 h-9 rounded-lg object-cover border border-slate-700 bg-slate-800" />
-          <div>
-            <h1 class="text-sm font-extrabold tracking-wide text-white">AMReport</h1>
-            <p class="text-[11px] text-slate-400">Report Kutipan Event & Laporan Bajet Resit</p>
+  <header x-ref="mainHeader" class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow no-print">
+    <div class="max-w-5xl mx-auto px-3 py-2 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="./icon-192.png?v=16" alt="AMReport Logo" class="w-8 h-8 rounded-lg object-cover border border-slate-700 bg-slate-800 shrink-0" />
+          <div class="min-w-0">
+            <h1 class="text-sm font-extrabold tracking-wide text-white leading-tight truncate">AMReport</h1>
+            <p class="text-[10px] text-slate-400 leading-tight truncate">Kutipan Event & Bajet Resit</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <!-- BUTANG BACKUP & RESTORE JSON -->
-          <button @click="exportBackupJson()" type="button" title="Muat Turun Fail Sandaran (.json)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+        <div class="flex items-center gap-1 shrink-0 overflow-x-auto">
+          <button @click="exportBackupJson()" type="button" title="Muat Turun Fail Sandaran (.json)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] px-2 py-1 rounded-lg font-bold transition flex items-center gap-1 whitespace-nowrap">
             <i class="fa-solid fa-download"></i> Backup
           </button>
-          <label title="Pulihkan Data dari Fail Sandaran (.json)" class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+          <label title="Pulihkan Data dari Fail Sandaran (.json)" class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] px-2 py-1 rounded-lg font-bold transition flex items-center gap-1 whitespace-nowrap">
             <i class="fa-solid fa-upload"></i> Restore
             <input type="file" accept=".json,application/json" class="hidden" @change="importBackupJson($event)" />
           </label>
 
           <template x-if="activeTab === 'event'">
-            <button @click="copyEventReport()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
-              <i class="fa-regular fa-copy"></i> Copy Teks Report
+            <button @click="copyEventReport()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-[11px] px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 whitespace-nowrap">
+              <i class="fa-regular fa-copy"></i> Copy
             </button>
           </template>
           <template x-if="activeTab === 'bajet'">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button @click="exportExcel()" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+            <div class="flex items-center gap-1 shrink-0">
+              <button @click="exportExcel()" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] px-2 py-1 rounded-lg font-bold transition flex items-center gap-1 whitespace-nowrap">
                 <i class="fa-solid fa-file-excel"></i> Excel
               </button>
-              <button @click="cetakDokumen()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+              <button @click="cetakDokumen()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-[11px] px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 whitespace-nowrap">
                 <i class="fa-solid fa-print"></i> Cetak / PDF
               </button>
             </div>
@@ -132,14 +131,14 @@
       </div>
 
       <!-- TAB SWITCHER -->
-      <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
         <button @click="activeTab = 'event'" type="button"
-          class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
+          class="py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1.5"
           :class="activeTab === 'event' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'">
           <i class="fa-solid fa-chart-line"></i> Report Kutipan Event
         </button>
         <button @click="activeTab = 'bajet'" type="button"
-          class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
+          class="py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1.5"
           :class="activeTab === 'bajet' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'">
           <i class="fa-solid fa-receipt"></i> Bajet Event & Resit
         </button>
@@ -392,11 +391,13 @@
 
         <!-- 3. Senarai Perbelanjaan & Resit Sebenar -->
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-3">
-          <div class="py-2 bg-slate-900 border-b border-slate-800 flex justify-between items-center flex-wrap gap-2">
+          
+          <!-- HEADER STICKY BAHAGIAN 3 (KEKAL DI ATAS SEMASA SKROL & DI BAWAH HEADER UTAMA) -->
+          <div :style="`top: ${stickyTopPx}px`" class="sticky z-40 py-2 px-1 bg-slate-900/95 backdrop-blur border-b border-slate-800 flex justify-between items-center gap-2">
             <h2 class="text-xs font-bold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
               <i class="fa-solid fa-receipt"></i> 3. Senarai Perbelanjaan & Resit Sebenar
             </h2>
-            <button @click="tambahBelanja()" type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+            <button @click="tambahBelanja()" type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-sm">
               + Tambah Resit / Belanja
             </button>
           </div>
@@ -456,8 +457,8 @@
 
                 <template x-if="resit.gambar">
                   <div class="mt-2 relative inline-block">
-                    <img :src="resit.gambar" class="h-24 w-auto rounded border border-slate-700 object-cover" />
-                    <button type="button" @click="padamGambar(index)" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow hover:bg-rose-700">
+                    <img :src="resit.gambar" @click="openResitPreview(index)" title="Tekan untuk lihat gambar penuh" class="h-24 w-auto rounded border border-slate-700 object-cover cursor-pointer hover:opacity-90 transition" />
+                    <button type="button" @click.stop="padamGambar(index)" title="Padam Gambar" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow hover:bg-rose-700">
                       <i class="fa-solid fa-xmark"></i>
                     </button>
                   </div>
@@ -633,6 +634,31 @@
       </div>
     </div>
 
+    <!-- MODAL LIHAT GAMBAR RESIT PENUH -->
+    <div x-show="previewResit" x-transition @click.self="closeResitPreview()" @keydown.escape.window="closeResitPreview()"
+      class="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 no-print" style="display: none;">
+      <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-white truncate" x-text="previewResit ? ('Item #' + (previewResit.index + 1) + ' — ' + (previewResit.butiran || 'Resit')) : ''"></p>
+            <p class="text-[11px] text-slate-400 truncate" x-text="previewResit ? ((previewResit.kategori || '-') + ' | RM ' + formatMoney(previewResit.jumlah) + (previewResit.tarikh ? ' | ' + previewResit.tarikh : '') + (previewResit.noRujukan ? ' | ' + previewResit.noRujukan : '')) : ''"></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button @click="padamGambar(previewResit.index); closeResitPreview()" type="button" class="bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-800/60 text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+              <i class="fa-solid fa-trash-can"></i> Padam
+            </button>
+            <button @click="closeResitPreview()" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+              <i class="fa-solid fa-xmark"></i> Tutup
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4 bg-slate-950/70 flex-1 overflow-auto flex items-center justify-center">
+          <img :src="previewResit ? previewResit.gambar : ''" alt="Pratonton Resit Penuh" class="max-h-[72vh] w-auto max-w-full object-contain rounded-lg border border-slate-800" />
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <script>
@@ -732,6 +758,8 @@
         activeTab: "event",
         confirmResetEvent: false,
         confirmResetBajet: false,
+        previewResit: null,
+        stickyTopPx: 88,
         eventStorageKey: "amreport_kutipan_v2",
         bajetBaseKey: "amreport_bajet_event_v4",
         eventStatus: "Data disimpan automatik dalam browser peranti ini.",
@@ -793,6 +821,21 @@
           this.$watch("bajetInfo", () => this.scheduleSaveBajetData(), { deep: true });
           this.$watch("senaraiDiterima", () => this.scheduleSaveBajetData(), { deep: true });
           this.$watch("senaraiBelanja", () => this.scheduleSaveBajetData(), { deep: true });
+          this.$watch("activeTab", () => this.$nextTick(() => this.updateStickyOffset()));
+
+          this.$nextTick(() => {
+            this.updateStickyOffset();
+            window.addEventListener("resize", () => this.updateStickyOffset());
+            if ("ResizeObserver" in window && this.$refs.mainHeader) {
+              const ro = new ResizeObserver(() => this.updateStickyOffset());
+              ro.observe(this.$refs.mainHeader);
+            }
+          });
+        },
+
+        updateStickyOffset() {
+          const h = this.$refs.mainHeader ? this.$refs.mainHeader.offsetHeight : 88;
+          this.stickyTopPx = Math.max(64, h - 1);
         },
 
         parseLocalDate(isoStr) {
@@ -1172,6 +1215,24 @@
 
         padamGambar(i) {
           this.senaraiBelanja[i].gambar = null;
+        },
+
+        openResitPreview(index) {
+          const item = this.senaraiBelanja[index];
+          if (!item || !item.gambar) return;
+          this.previewResit = {
+            index,
+            butiran: item.butiran,
+            kategori: item.kategori,
+            jumlah: item.jumlah,
+            tarikh: item.tarikh,
+            noRujukan: item.noRujukan,
+            gambar: item.gambar
+          };
+        },
+
+        closeResitPreview() {
+          this.previewResit = null;
         },
 
         async resetBajetData() {
