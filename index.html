@@ -271,19 +271,19 @@
           </div>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-2.5">
+        <div x-show="activeCategories().length > 0" class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-2.5">
           <div class="flex justify-between items-center gap-2">
             <h2 class="text-xs font-bold text-teal-400 uppercase tracking-wider">Semakan Bajet & Baki Ikut Kategori</h2>
             <span class="text-[10px] text-slate-400" x-text="storageEngineLabel"></span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <template x-for="kat in ['Minyak', 'Tol', 'Parking']" :key="'track-'+kat">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <template x-for="kat in activeCategories()" :key="'track-'+kat">
               <div class="bg-slate-800/80 border border-slate-700 rounded-lg p-2.5 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="text-xs font-bold text-white" x-text="kat.toUpperCase()"></span>
-                  <span class="text-[11px] font-bold" :class="bakiKategori(kat) >= 0 ? 'text-emerald-400' : 'text-amber-400'" x-text="(bakiKategori(kat) >= 0 ? 'Baki: ' : 'Lebih: ') + 'RM ' + formatMoney(Math.abs(bakiKategori(kat)))"></span>
+                <div class="flex justify-between items-center gap-1">
+                  <span class="text-[11px] font-bold text-white truncate" x-text="kat.toUpperCase()"></span>
+                  <span class="text-[11px] font-bold whitespace-nowrap" :class="bakiKategori(kat) >= 0 ? 'text-emerald-400' : 'text-amber-400'" x-text="(bakiKategori(kat) >= 0 ? 'Baki: ' : 'Lebih: ') + 'RM ' + formatMoney(Math.abs(bakiKategori(kat)))"></span>
                 </div>
-                <div class="flex justify-between text-[11px] text-slate-400">
+                <div class="flex justify-between text-[10px] text-slate-400">
                   <span>Diterima: RM <span x-text="formatMoney(diterimaKategori(kat))"></span></span>
                   <span>Belanja: RM <span x-text="formatMoney(belanjaKategori(kat))"></span></span>
                 </div>
@@ -367,9 +367,10 @@
               <div class="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700 space-y-2">
                 <div class="flex items-center gap-2">
                   <select x-model="item.kategori" class="text-xs p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-semibold">
-                    <option value="Minyak">Minyak</option>
-                    <option value="Parking">Parking</option>
-                    <option value="Tol">Tol</option>
+                    <option value="Penginapan">Penginapan</option>
+                    <option value="Minyak (Fuel)">Minyak (Fuel)</option>
+                    <option value="Tol / TNG Reload">Tol / TNG Reload</option>
+                    <option value="Elaun">Elaun</option>
                     <option value="Lain-lain">Lain-lain</option>
                   </select>
                   <input type="text" x-model="item.keterangan" placeholder="Keterangan / Catatan Advance" class="flex-1 text-xs p-1.5 rounded bg-slate-900 border border-slate-700 text-white" />
@@ -418,10 +419,11 @@
 
                   <div class="flex items-center gap-2">
                     <select x-model="resit.kategori" class="text-xs p-1 border rounded bg-slate-900 border-slate-700 text-white font-semibold">
-                      <option value="Minyak">Minyak</option>
-                      <option value="Tol">Tol</option>
-                      <option value="Parking">Parking</option>
-                      <option value="Lain-lain">Lain-lain</option>
+                      <option value="Penginapan">Penginapan</option>
+                    <option value="Minyak (Fuel)">Minyak (Fuel)</option>
+                    <option value="Tol / TNG Reload">Tol / TNG Reload</option>
+                    <option value="Elaun">Elaun</option>
+                    <option value="Lain-lain">Lain-lain</option>
                     </select>
                     <button @click="padamBelanja(index)" type="button" class="text-rose-400 hover:text-rose-300 p-1">
                       <i class="fa-solid fa-trash-can text-xs"></i>
@@ -790,7 +792,7 @@
         },
 
         senaraiDiterima: [
-          { kategori: "Minyak", keterangan: "", jumlah: null },
+          { kategori: "Minyak (Fuel)", keterangan: "", jumlah: null },
           { kategori: "Parking", keterangan: "", jumlah: null },
           { kategori: "Tol", keterangan: "", jumlah: null }
         ],
@@ -990,7 +992,7 @@
           if (!loaded) {
             this.isHydratingBajet = true;
             this.senaraiDiterima = [
-              { kategori: "Minyak", keterangan: "", jumlah: null },
+              { kategori: "Minyak (Fuel)", keterangan: "", jumlah: null },
               { kategori: "Parking", keterangan: "", jumlah: null },
               { kategori: "Tol", keterangan: "", jumlah: null }
             ];
@@ -1128,6 +1130,11 @@
           return this.diterimaKategori(kat) - this.belanjaKategori(kat);
         },
 
+        activeCategories() {
+          const allCats = ["Penginapan", "Minyak (Fuel)", "Tol / TNG Reload", "Elaun", "Lain-lain"];
+          return allCats.filter((kat) => this.diterimaKategori(kat) > 0);
+        },
+
         tempohFormatted() {
           if (!this.bajetInfo.tarikhMula) return "-";
           if (!this.bajetInfo.tarikhTamat || this.bajetInfo.tarikhMula === this.bajetInfo.tarikhTamat) {
@@ -1148,7 +1155,7 @@
         },
 
         tambahDiterima() {
-          this.senaraiDiterima.push({ kategori: "Minyak", keterangan: "", jumlah: null });
+          this.senaraiDiterima.push({ kategori: "Minyak (Fuel)", keterangan: "", jumlah: null });
         },
 
         padamDiterima(i) {
@@ -1158,7 +1165,7 @@
         tambahBelanja() {
           this.senaraiBelanja.push({
             tarikh: this.bajetInfo.tarikhMula || "",
-            kategori: "Minyak",
+            kategori: "Minyak (Fuel)",
             butiran: "",
             noRujukan: "",
             jumlah: null,
@@ -1238,7 +1245,7 @@
         async resetBajetData() {
           this.isHydratingBajet = true;
           this.senaraiDiterima = [
-            { kategori: "Minyak", keterangan: "", jumlah: null },
+            { kategori: "Minyak (Fuel)", keterangan: "", jumlah: null },
             { kategori: "Parking", keterangan: "", jumlah: null },
             { kategori: "Tol", keterangan: "", jumlah: null }
           ];
@@ -1287,7 +1294,7 @@
             ["Kategori", "Diterima (RM)", "Belanja (RM)", "Baki / Lebihan (RM)"]
           ];
 
-          ["Minyak", "Tol", "Parking", "Lain-lain"].forEach((kat) => {
+          ["Penginapan", "Minyak (Fuel)", "Tol / TNG Reload", "Elaun", "Lain-lain"].forEach((kat) => {
             rows.push([
               kat,
               this.diterimaKategori(kat),
