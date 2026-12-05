@@ -1,6 +1,6 @@
 {
-  "name": "Report Event UTC Shah Alam",
-  "short_name": "Report Event",
+  "name": "AMReport",
+  "short_name": "AMReport",
   "description": "Kira jumlah terkumpul harian event dan jana teks report dengan pantas.",
   "start_url": "./",
   "scope": "./",
@@ -11,14 +11,10 @@
   "lang": "ms",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23090d16'/%3E%3Crect x='24' y='24' width='464' height='464' rx='80' fill='none' stroke='%2314b8a6' stroke-width='16'/%3E%3Ctext x='256' y='295' font-family='system-ui,-apple-system,sans-serif' font-size='132' font-weight='800' fill='%232dd4bf' text-anchor='middle'%3EAM%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
