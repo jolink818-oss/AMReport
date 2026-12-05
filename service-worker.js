@@ -1,10 +1,10 @@
-const CACHE_NAME = "amreport-v3";
+const CACHE_NAME = "amreport-v4";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./icon-192.png?v=4",
+  "./icon-512.png?v=4"
 ];
 
 self.addEventListener("install", (event) => {
