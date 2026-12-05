@@ -1320,7 +1320,7 @@
             const firstReceiptDate = (this.senaraiBelanja || []).find((r) => r && r.tarikh)?.tarikh;
             tarikhLabel = firstReceiptDate || this.toIsoDate(new Date());
           }
-          return `${evt}_${this.sanitizeFilePart(tarikhLabel, this.toIsoDate(new Date()))}`;
+          return `Penyata_Bajet_${evt}_${this.sanitizeFilePart(tarikhLabel, this.toIsoDate(new Date()))}`;
         },
 
         cetakDokumen() {
