@@ -1,10 +1,10 @@
-const CACHE_NAME = "amreport-v4";
+const CACHE_NAME = "amreport-v16";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
-  "./manifest.json",
-  "./icon-192.png?v=4",
-  "./icon-512.png?v=4"
+  "./manifest.json?v=16",
+  "./icon-192.png?v=16",
+  "./icon-512.png?v=16"
 ];
 
 self.addEventListener("install", (event) => {
@@ -32,18 +32,31 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
+  const requestUrl = new URL(event.request.url);
+  const isSameOrigin = requestUrl.origin === self.location.origin;
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, clone);
-        });
+        if (response && response.status === 200 && isSameOrigin) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, clone);
+          });
+        }
         return response;
       })
-      .catch(() => {
-        return caches.match(event.request).then((cached) => {
-          return cached || caches.match("./index.html");
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+
+        if (event.request.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+
+        return new Response("Offline", {
+          status: 503,
+          statusText: "Service Unavailable"
         });
       })
   );
