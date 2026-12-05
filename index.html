@@ -104,6 +104,15 @@
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap">
+          <!-- BUTANG BACKUP & RESTORE JSON -->
+          <button @click="exportBackupJson()" type="button" title="Muat Turun Fail Sandaran (.json)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+            <i class="fa-solid fa-download"></i> Backup
+          </button>
+          <label title="Pulihkan Data dari Fail Sandaran (.json)" class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+            <i class="fa-solid fa-upload"></i> Restore
+            <input type="file" accept=".json,application/json" class="hidden" @change="importBackupJson($event)" />
+          </label>
+
           <template x-if="activeTab === 'event'">
             <button @click="copyEventReport()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
               <i class="fa-regular fa-copy"></i> Copy Teks Report
@@ -139,6 +148,17 @@
   </header>
 
   <main class="max-w-5xl mx-auto p-3 sm:p-4 space-y-4">
+
+    <!-- NOTIFIKASI STATUS SISTEM GLOBAL -->
+    <div x-show="globalNotice" x-transition class="no-print bg-slate-900 border border-teal-700/60 text-teal-300 px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-circle-info"></i>
+        <span x-text="globalNotice"></span>
+      </div>
+      <button @click="globalNotice = ''" type="button" class="text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
 
     <!-- ========================================================= -->
     <!-- MODUL 1: REPORT KUTIPAN HARIAN EVENT                        -->
@@ -200,11 +220,20 @@
           <span class="text-lg font-black text-teal-300" x-text="formatRM(eventTotal())"></span>
         </div>
 
+        <!-- PENGESAHAN 2-LANGKAH RESET AMAUN EVENT -->
+        <div x-show="confirmResetEvent" x-transition class="p-2.5 rounded-lg bg-rose-950/60 border border-rose-700/60 flex items-center justify-between gap-2 text-xs">
+          <span class="text-rose-200 font-medium">Pasti mahu kosongkan semua amaun kutipan harian?</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button @click="resetEventConfirmed()" type="button" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded font-bold">Ya, Reset</button>
+            <button @click="confirmResetEvent = false" type="button" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded font-bold">Batal</button>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button @click="copyEventReport()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold py-2.5 px-3 rounded-lg transition">
             Copy Teks Report
           </button>
-          <button @click="clearEventEntries()" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold py-2.5 px-3 rounded-lg transition">
+          <button @click="confirmResetEvent = !confirmResetEvent" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold py-2.5 px-3 rounded-lg transition">
             Reset Amaun
           </button>
           <button @click="addNextEventDay()" type="button" class="sm:col-span-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 px-3 rounded-lg transition">
@@ -244,7 +273,10 @@
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-2.5">
-          <h2 class="text-xs font-bold text-teal-400 uppercase tracking-wider">Semakan Bajet & Baki Ikut Kategori</h2>
+          <div class="flex justify-between items-center gap-2">
+            <h2 class="text-xs font-bold text-teal-400 uppercase tracking-wider">Semakan Bajet & Baki Ikut Kategori</h2>
+            <span class="text-[10px] text-slate-400" x-text="storageEngineLabel"></span>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <template x-for="kat in ['Minyak', 'Tol', 'Parking']" :key="'track-'+kat">
               <div class="bg-slate-800/80 border border-slate-700 rounded-lg p-2.5 space-y-1">
@@ -606,17 +638,107 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+        navigator.serviceWorker.register("./service-worker.js?v=16").catch(() => {});
       });
     }
+
+    // MODUL PENYIMPANAN INDEXEDDB DENGAN FALLBACK LOCALSTORAGE
+    const amStorageDb = {
+      dbName: "AMReportDB",
+      storeName: "profiles",
+      version: 1,
+
+      open() {
+        return new Promise((resolve, reject) => {
+          if (!("indexedDB" in window)) {
+            reject(new Error("IndexedDB tidak disokong"));
+            return;
+          }
+          const req = indexedDB.open(this.dbName, this.version);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(this.storeName)) {
+              db.createObjectStore(this.storeName, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async saveProfile(id, payload) {
+        const cleanPayload = JSON.parse(JSON.stringify(payload));
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, "readwrite");
+            tx.objectStore(this.storeName).put({
+              id,
+              payload: cleanPayload,
+              updatedAt: Date.now()
+            });
+            tx.oncomplete = () => resolve({ ok: true, engine: "IndexedDB" });
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (e) {
+          localStorage.setItem(id, JSON.stringify(cleanPayload));
+          return { ok: true, engine: "LocalStorage" };
+        }
+      },
+
+      async loadProfile(id) {
+        try {
+          const db = await this.open();
+          const record = await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, "readonly");
+            const req = tx.objectStore(this.storeName).get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          if (record && record.payload) {
+            return { data: record.payload, engine: "IndexedDB" };
+          }
+        } catch (e) {}
+
+        // Migrasi automatik jika data lama masih dalam localStorage
+        const raw = localStorage.getItem(id);
+        if (!raw) return null;
+        try {
+          const parsed = JSON.parse(raw);
+          await this.saveProfile(id, parsed);
+          localStorage.removeItem(id);
+          return { data: parsed, engine: "IndexedDB (Dimigrasi)" };
+        } catch (e) {
+          return null;
+        }
+      },
+
+      async deleteProfile(id) {
+        localStorage.removeItem(id);
+        try {
+          const db = await this.open();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, "readwrite");
+            tx.objectStore(this.storeName).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (e) {}
+      }
+    };
 
     function amReportApp() {
       return {
         activeTab: "event",
+        confirmResetEvent: false,
         confirmResetBajet: false,
         eventStorageKey: "amreport_kutipan_v2",
         bajetBaseKey: "amreport_bajet_event_v4",
         eventStatus: "Data disimpan automatik dalam browser peranti ini.",
+        globalNotice: "",
+        storageEngineLabel: "Storan: IndexedDB",
+        isHydratingBajet: false,
+        saveTimer: null,
 
         eventState: {
           greeting: "",
@@ -647,7 +769,7 @@
 
         senaraiBelanja: [],
 
-        init() {
+        async init() {
           const savedEvent = localStorage.getItem(this.eventStorageKey);
           if (savedEvent) {
             try {
@@ -662,15 +784,15 @@
           if (lastUser) {
             this.bajetInfo.disediakanOleh = lastUser;
           }
-          this.loadBajetProfile(this.activeBajetKey());
+          await this.loadBajetProfile(this.activeBajetKey());
 
           this.$watch("eventState", () => {
             localStorage.setItem(this.eventStorageKey, JSON.stringify(this.eventState));
           }, { deep: true });
 
-          this.$watch("bajetInfo", () => this.saveBajetData(), { deep: true });
-          this.$watch("senaraiDiterima", () => this.saveBajetData(), { deep: true });
-          this.$watch("senaraiBelanja", () => this.saveBajetData(), { deep: true });
+          this.$watch("bajetInfo", () => this.scheduleSaveBajetData(), { deep: true });
+          this.$watch("senaraiDiterima", () => this.scheduleSaveBajetData(), { deep: true });
+          this.$watch("senaraiBelanja", () => this.scheduleSaveBajetData(), { deep: true });
         },
 
         parseLocalDate(isoStr) {
@@ -774,6 +896,11 @@
           this.eventStatus = "Semua amaun kutipan telah dikosongkan.";
         },
 
+        resetEventConfirmed() {
+          this.clearEventEntries();
+          this.confirmResetEvent = false;
+        },
+
         async copyEventReport() {
           try {
             await navigator.clipboard.writeText(this.eventReportText);
@@ -791,11 +918,13 @@
           return `${this.bajetBaseKey}_${slug || "umum"}`;
         },
 
-        loadBajetProfile(key) {
-          const raw = localStorage.getItem(key);
-          if (!raw) return false;
+        async loadBajetProfile(key) {
+          this.isHydratingBajet = true;
           try {
-            const parsed = JSON.parse(raw);
+            const result = await amStorageDb.loadProfile(key);
+            if (!result || !result.data) return false;
+            const parsed = result.data;
+            this.storageEngineLabel = `Storan: ${result.engine}`;
             this.bajetInfo = { ...this.bajetInfo, ...(parsed.info || {}) };
             if (Array.isArray(parsed.senaraiDiterima)) {
               this.senaraiDiterima = parsed.senaraiDiterima;
@@ -804,16 +933,19 @@
               this.senaraiBelanja = parsed.senaraiBelanja;
             }
             return true;
-          } catch (e) {
-            return false;
+          } finally {
+            this.$nextTick(() => {
+              this.isHydratingBajet = false;
+            });
           }
         },
 
-        switchBajetProfile() {
+        async switchBajetProfile() {
           const name = (this.bajetInfo.disediakanOleh || "").trim();
           localStorage.setItem(`${this.bajetBaseKey}_last_user`, name);
-          const loaded = this.loadBajetProfile(this.activeBajetKey());
+          const loaded = await this.loadBajetProfile(this.activeBajetKey());
           if (!loaded) {
+            this.isHydratingBajet = true;
             this.senaraiDiterima = [
               { kategori: "Minyak", keterangan: "", jumlah: null },
               { kategori: "Parking", keterangan: "", jumlah: null },
@@ -822,22 +954,100 @@
             this.senaraiBelanja = [];
             this.bajetInfo.namaEvent = "";
             this.bajetInfo.noKenderaan = "";
-            this.saveBajetData();
+            this.$nextTick(async () => {
+              this.isHydratingBajet = false;
+              await this.saveBajetData();
+            });
           }
         },
 
-        saveBajetData() {
+        scheduleSaveBajetData() {
+          if (this.isHydratingBajet) return;
+          clearTimeout(this.saveTimer);
+          this.saveTimer = setTimeout(() => {
+            this.saveBajetData();
+          }, 250);
+        },
+
+        async saveBajetData() {
+          if (this.isHydratingBajet) return;
           try {
             const name = (this.bajetInfo.disediakanOleh || "").trim();
             localStorage.setItem(`${this.bajetBaseKey}_last_user`, name);
-            localStorage.setItem(this.activeBajetKey(), JSON.stringify({
+            const res = await amStorageDb.saveProfile(this.activeBajetKey(), {
               info: this.bajetInfo,
               senaraiDiterima: this.senaraiDiterima,
               senaraiBelanja: this.senaraiBelanja
-            }));
+            });
+            if (res && res.engine) {
+              this.storageEngineLabel = `Storan: ${res.engine}`;
+            }
           } catch (e) {
-            this.eventStatus = "Storan penuh. Sila buang atau kecilkan gambar resit.";
+            this.globalNotice = "Ralat menyimpan data. Sila muat turun fail Backup (.json) sebagai langkah berjaga-jaga.";
           }
+        },
+
+        exportBackupJson() {
+          const backup = {
+            app: "AMReport",
+            version: 16,
+            exportedAt: new Date().toISOString(),
+            eventState: this.eventState,
+            bajet: {
+              profileKey: this.activeBajetKey(),
+              info: this.bajetInfo,
+              senaraiDiterima: this.senaraiDiterima,
+              senaraiBelanja: this.senaraiBelanja
+            }
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `AMReport_Backup_${this.toIsoDate(new Date())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          this.globalNotice = "Fail sandaran (.json) berjaya dimuat turun.";
+        },
+
+        importBackupJson(event) {
+          const file = event.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (e) => {
+            try {
+              const data = JSON.parse(e.target.result);
+              if (!data || (data.app && data.app !== "AMReport")) {
+                this.globalNotice = "Fail ini bukan fail sandaran AMReport yang sah.";
+                return;
+              }
+              if (data.eventState) {
+                this.eventState = { ...this.eventState, ...data.eventState };
+                localStorage.setItem(this.eventStorageKey, JSON.stringify(this.eventState));
+              }
+              if (data.bajet) {
+                this.isHydratingBajet = true;
+                this.bajetInfo = { ...this.bajetInfo, ...(data.bajet.info || {}) };
+                if (Array.isArray(data.bajet.senaraiDiterima)) {
+                  this.senaraiDiterima = data.bajet.senaraiDiterima;
+                }
+                if (Array.isArray(data.bajet.senaraiBelanja)) {
+                  this.senaraiBelanja = data.bajet.senaraiBelanja;
+                }
+                this.$nextTick(async () => {
+                  this.isHydratingBajet = false;
+                  await this.saveBajetData();
+                });
+              }
+              this.globalNotice = "Data sandaran (.json) berjaya dipulihkan sepenuhnya.";
+            } catch (err) {
+              this.globalNotice = "Gagal membaca fail sandaran. Pastikan fail .json tidak rosak.";
+            }
+          };
+          reader.readAsText(file);
+          event.target.value = "";
         },
 
         formatMoney(val) {
@@ -964,7 +1174,8 @@
           this.senaraiBelanja[i].gambar = null;
         },
 
-        resetBajetData() {
+        async resetBajetData() {
+          this.isHydratingBajet = true;
           this.senaraiDiterima = [
             { kategori: "Minyak", keterangan: "", jumlah: null },
             { kategori: "Parking", keterangan: "", jumlah: null },
@@ -979,7 +1190,11 @@
           this.bajetInfo.disemakOleh = "";
           this.bajetInfo.diluluskanOleh = "";
           this.confirmResetBajet = false;
-          localStorage.removeItem(this.activeBajetKey());
+          await amStorageDb.deleteProfile(this.activeBajetKey());
+          this.$nextTick(() => {
+            this.isHydratingBajet = false;
+          });
+          this.globalNotice = "Data bajet bagi profil ini telah dikosongkan.";
         },
 
         cetakDokumen() {
