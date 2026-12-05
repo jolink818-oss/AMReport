@@ -271,21 +271,21 @@
           </div>
         </div>
 
-        <div x-show="activeCategories().length > 0" class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-2.5">
+        <div x-show="activeAdvanceItems().length > 0" class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-2.5">
           <div class="flex justify-between items-center gap-2">
-            <h2 class="text-xs font-bold text-teal-400 uppercase tracking-wider">Semakan Bajet & Baki Ikut Kategori</h2>
+            <h2 class="text-xs font-bold text-teal-400 uppercase tracking-wider">Semakan Bajet & Baki Advance</h2>
             <span class="text-[10px] text-slate-400" x-text="storageEngineLabel"></span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            <template x-for="kat in activeCategories()" :key="'track-'+kat">
+            <template x-for="entry in activeAdvanceItems()" :key="'track-'+entry.label">
               <div class="bg-slate-800/80 border border-slate-700 rounded-lg p-2.5 space-y-1">
                 <div class="flex justify-between items-center gap-1">
-                  <span class="text-[11px] font-bold text-white truncate" x-text="kat.toUpperCase()"></span>
-                  <span class="text-[11px] font-bold whitespace-nowrap" :class="bakiKategori(kat) >= 0 ? 'text-emerald-400' : 'text-amber-400'" x-text="(bakiKategori(kat) >= 0 ? 'Baki: ' : 'Lebih: ') + 'RM ' + formatMoney(Math.abs(bakiKategori(kat)))"></span>
+                  <span class="text-[11px] font-bold text-white truncate" x-text="entry.label"></span>
+                  <span class="text-[11px] font-bold whitespace-nowrap" :class="entry.baki >= 0 ? 'text-emerald-400' : 'text-amber-400'" x-text="(entry.baki >= 0 ? 'Baki: ' : 'Lebih: ') + 'RM ' + formatMoney(Math.abs(entry.baki))"></span>
                 </div>
                 <div class="flex justify-between text-[10px] text-slate-400">
-                  <span>Diterima: RM <span x-text="formatMoney(diterimaKategori(kat))"></span></span>
-                  <span>Belanja: RM <span x-text="formatMoney(belanjaKategori(kat))"></span></span>
+                  <span>Advance: RM <span x-text="formatMoney(entry.diterima)"></span></span>
+                  <span>Belanja: RM <span x-text="formatMoney(entry.belanja)"></span></span>
                 </div>
               </div>
             </template>
@@ -362,26 +362,17 @@
             </button>
           </div>
 
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             <template x-for="(item, index) in senaraiDiterima" :key="'rec-'+index">
-              <div class="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700 space-y-2">
-                <div class="flex items-center gap-2">
-                  <select x-model="item.kategori" class="text-xs p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-semibold">
-                    <option value="Penginapan">Penginapan</option>
-                    <option value="Minyak (Fuel)">Minyak (Fuel)</option>
-                    <option value="Tol / TNG Reload">Tol / TNG Reload</option>
-                    <option value="Elaun">Elaun</option>
-                    <option value="Lain-lain">Lain-lain</option>
-                  </select>
-                  <input type="text" x-model="item.keterangan" placeholder="Keterangan / Catatan Advance" class="flex-1 text-xs p-1.5 rounded bg-slate-900 border border-slate-700 text-white" />
-                </div>
+              <div class="p-3 rounded-lg bg-slate-800/80 border border-slate-700 space-y-2">
+                <input type="text" x-model="item.kategori" placeholder="Tajuk / Jenis Advance (Cth: MINYAK, PARKING, TOL)" class="w-full text-xs font-semibold p-2 rounded bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
 
                 <div class="flex items-center justify-between gap-2">
-                  <div class="relative flex-1 max-w-xs">
-                    <span class="absolute left-2.5 top-1.5 text-xs text-slate-400 font-semibold">RM</span>
-                    <input type="number" step="0.01" placeholder="0.00" x-model.number="item.jumlah" class="w-full text-sm font-bold p-1.5 pl-8 rounded bg-slate-900 border border-slate-700 text-emerald-400 text-right" />
+                  <div class="relative flex-1">
+                    <span class="absolute left-2.5 top-2 text-xs text-slate-400 font-semibold">RM</span>
+                    <input type="number" step="0.01" placeholder="0.00" x-model.number="item.jumlah" class="w-full text-sm font-bold p-1.5 pl-8 rounded bg-slate-900 border border-slate-700 text-emerald-400 text-right focus:outline-none focus:border-emerald-500" />
                   </div>
-                  <button @click="padamDiterima(index)" type="button" class="text-rose-400 hover:text-rose-300 p-1.5">
+                  <button @click="padamDiterima(index)" type="button" title="Padam Advance" class="text-rose-400 hover:text-rose-300 p-2 rounded bg-slate-900/70 border border-slate-700/60">
                     <i class="fa-solid fa-trash-can text-xs"></i>
                   </button>
                 </div>
@@ -422,6 +413,7 @@
                       <option value="Penginapan">Penginapan</option>
                     <option value="Minyak (Fuel)">Minyak (Fuel)</option>
                     <option value="Tol / TNG Reload">Tol / TNG Reload</option>
+                    <option value="Parking">Parking</option>
                     <option value="Elaun">Elaun</option>
                     <option value="Lain-lain">Lain-lain</option>
                     </select>
@@ -431,10 +423,9 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input type="date" x-model="resit.tarikh" class="text-xs p-1.5 border rounded bg-slate-900 border-slate-700 text-white" />
                   <input type="text" x-model="resit.butiran" placeholder="Butiran Resit (Cth: Stesen Minyak / Tol / Parking)" class="text-xs p-1.5 border rounded bg-slate-900 border-slate-700 text-white" />
-                  <input type="text" x-model="resit.noRujukan" placeholder="No. Resit / Catatan" class="text-xs p-1.5 border rounded bg-slate-900 border-slate-700 text-white" />
                 </div>
 
                 <div class="pt-2 border-t border-slate-700 flex justify-between items-center gap-2 flex-wrap">
@@ -510,23 +501,21 @@
             <table class="print-table">
               <thead>
                 <tr>
-                  <th class="w-10 text-center">No</th>
-                  <th class="w-28 text-left">Kategori</th>
-                  <th class="text-left">Keterangan Advance</th>
-                  <th class="w-32 text-right">Jumlah (RM)</th>
+                  <th class="w-12 text-center">No</th>
+                  <th class="text-left">Butiran / Jenis Advance</th>
+                  <th class="w-36 text-right">Jumlah (RM)</th>
                 </tr>
               </thead>
               <tbody>
                 <template x-for="(item, index) in senaraiDiterima" :key="'p-rec-'+index">
                   <tr>
                     <td class="text-center" x-text="index + 1"></td>
-                    <td class="font-medium" x-text="item.kategori"></td>
-                    <td x-text="item.keterangan || '-'"></td>
+                    <td class="font-medium" x-text="item.kategori || '-'"></td>
                     <td class="text-right font-semibold" x-text="formatMoney(item.jumlah)"></td>
                   </tr>
                 </template>
                 <tr class="bg-slate-50 font-bold">
-                  <td colspan="3" class="text-right uppercase text-[8.5pt]">Total Diterima:</td>
+                  <td colspan="2" class="text-right uppercase text-[8.5pt]">Total Diterima:</td>
                   <td class="text-right" x-text="'RM ' + formatMoney(totalDiterima())"></td>
                 </tr>
               </tbody>
@@ -540,9 +529,8 @@
                 <tr>
                   <th class="w-10 text-center">No</th>
                   <th class="w-24 text-left">Tarikh</th>
-                  <th class="w-24 text-left">Kategori</th>
+                  <th class="w-28 text-left">Kategori</th>
                   <th class="text-left">Butiran Perbelanjaan / Resit</th>
-                  <th class="w-28 text-center">No. Resit</th>
                   <th class="w-32 text-right">Jumlah (RM)</th>
                 </tr>
               </thead>
@@ -553,12 +541,11 @@
                     <td class="text-[8pt]" x-text="resit.tarikh || '-'"></td>
                     <td class="font-medium" x-text="resit.kategori"></td>
                     <td x-text="resit.butiran || '-'"></td>
-                    <td class="text-center text-[8pt]" x-text="resit.noRujukan || '-'"></td>
                     <td class="text-right font-semibold" x-text="formatMoney(resit.jumlah)"></td>
                   </tr>
                 </template>
                 <tr class="bg-slate-50 font-bold">
-                  <td colspan="5" class="text-right uppercase text-[8.5pt]">Total Belanja Sebenar:</td>
+                  <td colspan="4" class="text-right uppercase text-[8.5pt]">Total Belanja Sebenar:</td>
                   <td class="text-right" x-text="'RM ' + formatMoney(totalBelanja())"></td>
                 </tr>
               </tbody>
@@ -622,7 +609,7 @@
                       <span class="text-[8.5pt] font-extrabold text-slate-900 truncate" x-text="'#' + (r.idx + 1) + ' — ' + (r.butiran || '-')"></span>
                       <span class="text-[8.5pt] font-extrabold text-slate-900 whitespace-nowrap" x-text="'RM ' + formatMoney(r.jumlah)"></span>
                     </div>
-                    <p class="text-[7.5pt] text-slate-600 mt-0.5 truncate" x-text="r.kategori + (r.tarikh ? ' | ' + r.tarikh : '') + (r.noRujukan ? ' | ' + r.noRujukan : '')"></p>
+                    <p class="text-[7.5pt] text-slate-600 mt-0.5 truncate" x-text="r.kategori + (r.tarikh ? ' | ' + r.tarikh : '')"></p>
                   </div>
 
                   <div class="w-full flex-1 flex justify-center items-center overflow-hidden bg-slate-50 p-1.5 rounded border border-slate-200 min-h-0">
@@ -643,7 +630,7 @@
         <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <p class="text-xs font-extrabold text-white truncate" x-text="previewResit ? ('Item #' + (previewResit.index + 1) + ' — ' + (previewResit.butiran || 'Resit')) : ''"></p>
-            <p class="text-[11px] text-slate-400 truncate" x-text="previewResit ? ((previewResit.kategori || '-') + ' | RM ' + formatMoney(previewResit.jumlah) + (previewResit.tarikh ? ' | ' + previewResit.tarikh : '') + (previewResit.noRujukan ? ' | ' + previewResit.noRujukan : '')) : ''"></p>
+            <p class="text-[11px] text-slate-400 truncate" x-text="previewResit ? ((previewResit.kategori || '-') + ' | RM ' + formatMoney(previewResit.jumlah) + (previewResit.tarikh ? ' | ' + previewResit.tarikh : '')) : ''"></p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button @click="padamGambar(previewResit.index); closeResitPreview()" type="button" class="bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-800/60 text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
@@ -792,9 +779,9 @@
         },
 
         senaraiDiterima: [
-          { kategori: "Minyak (Fuel)", keterangan: "", jumlah: null },
-          { kategori: "Parking", keterangan: "", jumlah: null },
-          { kategori: "Tol", keterangan: "", jumlah: null }
+          { kategori: "MINYAK", keterangan: "", jumlah: null },
+          { kategori: "PARKING", keterangan: "", jumlah: null },
+          { kategori: "TOL", keterangan: "", jumlah: null }
         ],
 
         senaraiBelanja: [],
@@ -828,6 +815,11 @@
           this.$nextTick(() => {
             this.updateStickyOffset();
             window.addEventListener("resize", () => this.updateStickyOffset());
+            window.addEventListener("beforeprint", () => {
+              if (this.activeTab === "bajet") {
+                document.title = this.buildPrintFileName();
+              }
+            });
             if ("ResizeObserver" in window && this.$refs.mainHeader) {
               const ro = new ResizeObserver(() => this.updateStickyOffset());
               ro.observe(this.$refs.mainHeader);
@@ -992,9 +984,9 @@
           if (!loaded) {
             this.isHydratingBajet = true;
             this.senaraiDiterima = [
-              { kategori: "Minyak (Fuel)", keterangan: "", jumlah: null },
-              { kategori: "Parking", keterangan: "", jumlah: null },
-              { kategori: "Tol", keterangan: "", jumlah: null }
+              { kategori: "MINYAK", keterangan: "", jumlah: null },
+              { kategori: "PARKING", keterangan: "", jumlah: null },
+              { kategori: "TOL", keterangan: "", jumlah: null }
             ];
             this.senaraiBelanja = [];
             this.bajetInfo.namaEvent = "";
@@ -1130,9 +1122,51 @@
           return this.diterimaKategori(kat) - this.belanjaKategori(kat);
         },
 
-        activeCategories() {
-          const allCats = ["Penginapan", "Minyak (Fuel)", "Tol / TNG Reload", "Elaun", "Lain-lain"];
-          return allCats.filter((kat) => this.diterimaKategori(kat) > 0);
+        normalizeAdvanceTag(rawLabel) {
+          const s = (rawLabel || "").trim().toLowerCase();
+          if (!s) return "";
+          if (s.includes("minyak") || s.includes("fuel")) return "minyak";
+          if (s.includes("tol") || s.includes("tng")) return "tol";
+          if (s.includes("parking")) return "parking";
+          if (s.includes("penginapan") || s.includes("hotel")) return "penginapan";
+          if (s.includes("elaun")) return "elaun";
+          return s;
+        },
+
+        activeAdvanceItems() {
+          const grouped = new Map();
+
+          this.senaraiDiterima.forEach((item, idx) => {
+            const amt = Number(item.jumlah) || 0;
+            if (amt <= 0) return;
+            const rawTitle = (item.kategori || item.keterangan || `Advance #${idx + 1}`).trim();
+            const key = this.normalizeAdvanceTag(rawTitle) || `item_${idx}`;
+            if (!grouped.has(key)) {
+              grouped.set(key, {
+                key,
+                label: rawTitle.toUpperCase(),
+                diterima: 0,
+                belanja: 0,
+                baki: 0
+              });
+            }
+            const g = grouped.get(key);
+            g.diterima += amt;
+          });
+
+          this.senaraiBelanja.forEach((resit) => {
+            const amt = Number(resit.jumlah) || 0;
+            if (amt <= 0) return;
+            const rKey = this.normalizeAdvanceTag(resit.kategori);
+            if (grouped.has(rKey)) {
+              grouped.get(rKey).belanja += amt;
+            }
+          });
+
+          return Array.from(grouped.values()).map((g) => ({
+            ...g,
+            baki: g.diterima - g.belanja
+          }));
         },
 
         tempohFormatted() {
@@ -1155,7 +1189,7 @@
         },
 
         tambahDiterima() {
-          this.senaraiDiterima.push({ kategori: "Minyak (Fuel)", keterangan: "", jumlah: null });
+          this.senaraiDiterima.push({ kategori: "", keterangan: "", jumlah: null });
         },
 
         padamDiterima(i) {
@@ -1245,9 +1279,9 @@
         async resetBajetData() {
           this.isHydratingBajet = true;
           this.senaraiDiterima = [
-            { kategori: "Minyak (Fuel)", keterangan: "", jumlah: null },
-            { kategori: "Parking", keterangan: "", jumlah: null },
-            { kategori: "Tol", keterangan: "", jumlah: null }
+            { kategori: "MINYAK", keterangan: "", jumlah: null },
+            { kategori: "PARKING", keterangan: "", jumlah: null },
+            { kategori: "TOL", keterangan: "", jumlah: null }
           ];
           this.senaraiBelanja = [];
           this.bajetInfo.kepada = "";
@@ -1265,15 +1299,38 @@
           this.globalNotice = "Data bajet bagi profil ini telah dikosongkan.";
         },
 
+        sanitizeFilePart(str, fallback) {
+          const clean = (str || "")
+            .trim()
+            .replace(/[^a-zA-Z0-9]+/g, "_")
+            .replace(/^_+|_+$/g, "");
+          return clean || fallback;
+        },
+
+        buildPrintFileName() {
+          const evt = this.sanitizeFilePart(this.bajetInfo.namaEvent, "Event");
+          let tarikhLabel = "";
+          if (this.bajetInfo.tarikhMula && this.bajetInfo.tarikhTamat && this.bajetInfo.tarikhMula !== this.bajetInfo.tarikhTamat) {
+            tarikhLabel = `${this.bajetInfo.tarikhMula}_hingga_${this.bajetInfo.tarikhTamat}`;
+          } else if (this.bajetInfo.tarikhMula) {
+            tarikhLabel = this.bajetInfo.tarikhMula;
+          } else if (this.bajetInfo.tarikhTamat) {
+            tarikhLabel = this.bajetInfo.tarikhTamat;
+          } else {
+            const firstReceiptDate = (this.senaraiBelanja || []).find((r) => r && r.tarikh)?.tarikh;
+            tarikhLabel = firstReceiptDate || this.toIsoDate(new Date());
+          }
+          return `${evt}_${this.sanitizeFilePart(tarikhLabel, this.toIsoDate(new Date()))}`;
+        },
+
         cetakDokumen() {
           this.bajetInfo.tarikhCetak = new Date().toLocaleDateString("ms-MY", {
             day: "2-digit",
             month: "2-digit",
             year: "numeric"
           });
-          const evt = this.bajetInfo.namaEvent ? this.bajetInfo.namaEvent.replace(/[^a-zA-Z0-9]/g, "_") : "Bajet_Event";
-          const tarikh = this.bajetInfo.tarikhMula ? this.bajetInfo.tarikhMula : "Tanpa_Tarikh";
-          document.title = `Penyata_${evt}_${tarikh}`;
+          const fileTitle = this.buildPrintFileName();
+          document.title = fileTitle;
           this.activeTab = "bajet";
           this.$nextTick(() => {
             window.print();
@@ -1294,7 +1351,7 @@
             ["Kategori", "Diterima (RM)", "Belanja (RM)", "Baki / Lebihan (RM)"]
           ];
 
-          ["Penginapan", "Minyak (Fuel)", "Tol / TNG Reload", "Elaun", "Lain-lain"].forEach((kat) => {
+          ["Penginapan", "Minyak (Fuel)", "Tol / TNG Reload", "Parking", "Elaun", "Lain-lain"].forEach((kat) => {
             rows.push([
               kat,
               this.diterimaKategori(kat),
@@ -1305,25 +1362,25 @@
 
           rows.push([]);
           rows.push(["1. WANG PENDAHULUAN / ADVANCE DITERIMA"]);
-          rows.push(["No", "Kategori", "Keterangan", "Jumlah (RM)"]);
+          rows.push(["No", "Butiran / Jenis Advance", "Jumlah (RM)"]);
 
           this.senaraiDiterima.forEach((item, i) => {
-            rows.push([i + 1, item.kategori, item.keterangan, Number(item.jumlah || 0)]);
+            rows.push([i + 1, item.kategori, Number(item.jumlah || 0)]);
           });
-          rows.push(["", "", "TOTAL DITERIMA", this.totalDiterima()]);
+          rows.push(["", "TOTAL DITERIMA", this.totalDiterima()]);
           rows.push([]);
           rows.push(["2. SENARAI PERBELANJAAN & RESIT SEBENAR"]);
-          rows.push(["No", "Tarikh", "Kategori", "Butiran", "No. Resit", "Jumlah (RM)"]);
+          rows.push(["No", "Tarikh", "Kategori", "Butiran", "Jumlah (RM)"]);
 
           this.senaraiBelanja.forEach((r, i) => {
-            rows.push([i + 1, r.tarikh, r.kategori, r.butiran, r.noRujukan, Number(r.jumlah || 0)]);
+            rows.push([i + 1, r.tarikh, r.kategori, r.butiran, Number(r.jumlah || 0)]);
           });
-          rows.push(["", "", "", "", "TOTAL BELANJA", this.totalBelanja()]);
-          rows.push(["", "", "", "", "BAKI PENYELARASAN", this.bakiAkhir()]);
+          rows.push(["", "", "", "TOTAL BELANJA", this.totalBelanja()]);
+          rows.push(["", "", "", "BAKI PENYELARASAN", this.bakiAkhir()]);
 
           const ws = XLSX.utils.aoa_to_sheet(rows);
           XLSX.utils.book_append_sheet(wb, ws, "Bajet Event");
-          XLSX.writeFile(wb, "Laporan_Bajet_Event.xlsx");
+          XLSX.writeFile(wb, `${this.buildPrintFileName()}.xlsx`);
         }
       };
     }
