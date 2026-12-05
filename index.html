@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Event UTC Shah Alam</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090d16;
+      --card: #111827;
+      --input-bg: #1e293b;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #14b8a6;
+      --primary-hover: #0d9488;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --secondary-bg: #1f2937;
+      --secondary-hover: #374151;
+      --border: #273244;
+      --summary-bg: rgba(20, 184, 166, 0.12);
+      --summary-border: rgba(20, 184, 166, 0.35);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 680px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    h1 { font-size: 1.15rem; margin: 0 0 12px; color: var(--text); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, textarea, button { width: 100%; border-radius: 8px; border: 1px solid var(--border); font-size: 0.95rem; }
+    input, textarea { padding: 8px 10px; background: var(--input-bg); color: var(--text); }
+    input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row { display: grid; grid-template-columns: 90px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .date-label { font-weight: 600; font-size: 0.9rem; color: #e5e7eb; }
+    .summary { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--summary-bg); border: 1px solid var(--summary-border); border-radius: 10px; margin: 12px 0; }
+    .total-val { font-size: 1.2rem; font-weight: 700; color: #2dd4bf; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    button { padding: 10px 12px; font-weight: 600; cursor: pointer; border: none; background: var(--primary); color: #041f1c; transition: background 0.15s ease; }
+    button:hover { background: var(--primary-hover); color: #ffffff; }
+    button.secondary { background: var(--secondary-bg); color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover { background: var(--secondary-hover); }
+    button.full { grid-column: 1 / -1; background: var(--accent); color: #ffffff; }
+    button.full:hover { background: var(--accent-hover); }
+    textarea { min-height: 210px; font-family: ui-monospace, monospace; font-size: 0.85rem; line-height: 1.45; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Maklumat Report & Event</h1>
+      <div class="grid-2">
+        <div>
+          <label for="greeting">Salam</label>
+          <input id="greeting" value="Assalamualaikum," />
+        </div>
+        <div>
+          <label for="locationTitle">Tajuk Event / Lokasi</label>
+          <input id="locationTitle" value="UTC SHAH ALAM 2026 ." />
+        </div>
+      </div>
+      <div style="margin-top: 10px;">
+        <label for="recipients">Penerima</label>
+        <input id="recipients" value="En Othman & En Asyraf" />
+      </div>
+      <div class="grid-2" style="margin-top: 10px;">
+        <div>
+          <label for="startDate">Tarikh Mula Event</label>
+          <input id="startDate" type="date" />
+        </div>
+        <div>
+          <label for="endDate">Tarikh Tamat Event (Pilihan)</label>
+          <input id="endDate" type="date" />
+        </div>
+      </div>
+      <div class="hint">Jika Tarikh Tamat dikosongkan, senarai akan dijana dari Tarikh Mula hingga akhir bulan tersebut.</div>
+    </div>
+
+    <div class="card">
+      <h1>Input Amaun Harian Event (RM)</h1>
+      <div id="daysContainer"></div>
+      <div class="summary">
+        <span>Jumlah terkumpul</span>
+        <span class="total-val" id="totalDisplay">RM0.00</span>
+      </div>
+      <div class="actions">
+        <button id="copyBtn" type="button">Copy Teks Report</button>
+        <button id="clearBtn" type="button" class="secondary">Reset Amaun</button>
+        <button id="addNextDayBtn" type="button" class="full">+ Tambah 1 Hari Seterusnya</button>
+      </div>
+      <div class="hint" id="statusMsg">Data disimpan automatik dalam browser peranti ini.</div>
+    </div>
+
+    <div class="card">
+      <h1>Pratonton Teks Report</h1>
+      <textarea id="reportOutput" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "utc_event_report_v2";
+    const daysContainer = document.getElementById("daysContainer");
+    const totalDisplay = document.getElementById("totalDisplay");
+    const reportOutput = document.getElementById("reportOutput");
+    const statusMsg = document.getElementById("statusMsg");
+    const startDateInput = document.getElementById("startDate");
+    const endDateInput = document.getElementById("endDate");
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.startDate) return saved;
+      } catch (e) {}
+      return {
+        greeting: "Assalamualaikum,",
+        recipients: "En Othman & En Asyraf",
+        locationTitle: "UTC SHAH ALAM 2026 .",
+        startDate: "2026-12-04",
+        endDate: "",
+        entries: {
+          "2026-12-04": 506.22,
+          "2026-12-05": 2191.10
+        }
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatRM(num) {
+      return "RM" + Number(num || 0).toLocaleString("en-MY", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function parseLocalDate(isoStr) {
+      const [y, m, d] = isoStr.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getEventDates() {
+      if (!state.startDate) return [];
+      const start = parseLocalDate(state.startDate);
+      if (isNaN(start.getTime())) return [];
+
+      let end;
+      if (state.endDate) {
+        end = parseLocalDate(state.endDate);
+        if (isNaN(end.getTime()) || end < start) end = start;
+      } else {
+        end = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+      }
+
+      const dates = [];
+      const cur = new Date(start);
+      while (cur <= end) {
+        dates.push(new Date(cur));
+        cur.setDate(cur.getDate() + 1);
+      }
+      return dates;
+    }
+
+    function renderDays() {
+      state.startDate = startDateInput.value;
+      state.endDate = endDateInput.value;
+
+      const dates = getEventDates();
+      daysContainer.innerHTML = "";
+
+      dates.forEach((dt) => {
+        const isoKey = toIsoDate(dt);
+        const dd = String(dt.getDate()).padStart(2, "0");
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const val = state.entries[isoKey] ?? "";
+
+        const row = document.createElement("div");
+        row.className = "row";
+
+        const lbl = document.createElement("span");
+        lbl.className = "date-label";
+        lbl.textContent = `${dd}/${mm}`;
+
+        const inp = document.createElement("input");
+        inp.type = "number";
+        inp.step = "0.01";
+        inp.min = "0";
+        inp.placeholder = "0.00";
+        inp.value = val;
+
+        inp.addEventListener("input", () => {
+          const parsed = parseFloat(inp.value);
+          if (!isNaN(parsed)) {
+            state.entries[isoKey] = parsed;
+          } else {
+            delete state.entries[isoKey];
+          }
+          saveState();
+          updateReport();
+        });
+
+        row.appendChild(lbl);
+        row.appendChild(inp);
+        daysContainer.appendChild(row);
+      });
+
+      updateReport();
+    }
+
+    function updateReport() {
+      state.greeting = document.getElementById("greeting").value;
+      state.recipients = document.getElementById("recipients").value;
+      state.locationTitle = document.getElementById("locationTitle").value;
+
+      const dates = getEventDates();
+      let sum = 0;
+      const lines = [];
+
+      dates.forEach((dt) => {
+        const isoKey = toIsoDate(dt);
+        const dd = String(dt.getDate()).padStart(2, "0");
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const raw = state.entries[isoKey];
+
+        if (typeof raw === "number" && !isNaN(raw) && raw !== 0) {
+          sum += raw;
+          lines.push(`${dd}/${mm} - ${formatRM(raw)}`);
+        } else {
+          lines.push(`${dd}/${mm} -`);
+        }
+      });
+
+      totalDisplay.textContent = formatRM(sum);
+
+      const text = [
+        state.greeting,
+        "",
+        state.recipients,
+        "",
+        state.locationTitle,
+        "",
+        ...lines,
+        "",
+        `Jumlah terkumpul - *${formatRM(sum)}*`,
+        "",
+        "Terima kasih."
+      ].join("\n");
+
+      reportOutput.value = text;
+      saveState();
+    }
+
+    document.getElementById("addNextDayBtn").addEventListener("click", () => {
+      const dates = getEventDates();
+      if (!dates.length) return;
+      const last = new Date(dates[dates.length - 1]);
+      last.setDate(last.getDate() + 1);
+      endDateInput.value = toIsoDate(last);
+      renderDays();
+      statusMsg.textContent = `Tarikh tamat dikemas kini ke ${toIsoDate(last)}.`;
+    });
+
+    document.getElementById("greeting").addEventListener("input", updateReport);
+    document.getElementById("recipients").addEventListener("input", updateReport);
+    document.getElementById("locationTitle").addEventListener("input", updateReport);
+    startDateInput.addEventListener("change", renderDays);
+    endDateInput.addEventListener("change", renderDays);
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(reportOutput.value);
+        statusMsg.textContent = "Teks report berjaya disalin ke clipboard.";
+      } catch (e) {
+        reportOutput.select();
+        document.execCommand("copy");
+        statusMsg.textContent = "Teks dipilih. Sila tekan Copy.";
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      state.entries = {};
+      saveState();
+      renderDays();
+      statusMsg.textContent = "Semua amaun telah dikosongkan.";
+    });
+
+    document.getElementById("greeting").value = state.greeting;
+    document.getElementById("recipients").value = state.recipients;
+    document.getElementById("locationTitle").value = state.locationTitle;
+    startDateInput.value = state.startDate;
+    endDateInput.value = state.endDate || "";
+
+    renderDays();
+  </script>
+</body>
+</html>
