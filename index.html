@@ -1,318 +1,1048 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="ms" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-title" content="AMReport" />
-  <link rel="manifest" href="./manifest.json?v=4" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=4" />
-  <link rel="apple-touch-icon" href="./icon-192.png?v=4" />
-  <title>AMReport — UTC Shah Alam</title>
+  <link rel="manifest" href="./manifest.json?v=16" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=16" />
+  <link rel="apple-touch-icon" href="./icon-192.png?v=16" />
+  <title>AMReport — Event & Bajet Resit</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #090d16;
-      --card: #111827;
-      --input-bg: #1e293b;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --primary: #14b8a6;
-      --primary-hover: #0d9488;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --secondary-bg: #1f2937;
-      --secondary-hover: #374151;
-      --border: #273244;
-      --summary-bg: rgba(20, 184, 166, 0.12);
-      --summary-border: rgba(20, 184, 166, 0.35);
+    /* TETAPAN KHAS CETAKAN (PORTRAIT A4 TAPI LAMPIRAN ROTATE 90 DEGREE) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 6mm;
+      }
+
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: 8.5pt;
+        line-height: 1.2;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .print-page {
+        page-break-after: always;
+        break-after: page;
+        clear: both;
+      }
+
+      .print-page:last-child {
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+
+      /* KELAS KHAS UNTUK PUSINGKAN 90 DARJAH LANDSKAP PADA KERTAS PORTRAIT */
+      .rotated-landscape-page {
+        width: 270mm;
+        height: 180mm;
+        transform: rotate(90deg) translate(0, -190mm);
+        transform-origin: top left;
+        page-break-after: always;
+        break-after: page;
+        overflow: hidden;
+      }
+
+      table.print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 4px;
+        margin-bottom: 8px;
+      }
+
+      table.print-table th,
+      table.print-table td {
+        border: 1px solid #334155;
+        padding: 4px 6px;
+        font-size: 8pt;
+      }
+
+      table.print-table th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 680px; margin: 0 auto; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    h1 { font-size: 1.15rem; margin: 0 0 12px; color: var(--text); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
-    input, textarea, button { width: 100%; border-radius: 8px; border: 1px solid var(--border); font-size: 0.95rem; }
-    input, textarea { padding: 8px 10px; background: var(--input-bg); color: var(--text); }
-    input:focus, textarea:focus { outline: none; border-color: var(--primary); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .row { display: grid; grid-template-columns: 90px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
-    .date-label { font-weight: 600; font-size: 0.9rem; color: #e5e7eb; }
-    .summary { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--summary-bg); border: 1px solid var(--summary-border); border-radius: 10px; margin: 12px 0; }
-    .total-val { font-size: 1.2rem; font-weight: 700; color: #2dd4bf; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    button { padding: 10px 12px; font-weight: 600; cursor: pointer; border: none; background: var(--primary); color: #041f1c; transition: background 0.15s ease; }
-    button:hover { background: var(--primary-hover); color: #ffffff; }
-    button.secondary { background: var(--secondary-bg); color: var(--text); border: 1px solid var(--border); }
-    button.secondary:hover { background: var(--secondary-hover); }
-    button.full { grid-column: 1 / -1; background: var(--accent); color: #ffffff; }
-    button.full:hover { background: var(--accent-hover); }
-    textarea { min-height: 210px; font-family: ui-monospace, monospace; font-size: 0.85rem; line-height: 1.45; }
-    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+    .print-only {
+      display: none;
+    }
   </style>
 </head>
-<body>
-  <div class="container">
-    <div class="card">
-      <h1>Maklumat Report & Event</h1>
-      <div class="grid-2">
-        <div>
-          <label for="greeting">Salam</label>
-          <input id="greeting" value="Assalamualaikum," />
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen pb-14" x-data="amReportApp()">
+
+  <!-- HEADER & NAVIGASI TAB -->
+  <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow no-print">
+    <div class="max-w-5xl mx-auto px-3 py-2.5 space-y-2.5">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <div class="flex items-center gap-2.5">
+          <img src="./icon-192.png?v=16" alt="AMReport Logo" class="w-9 h-9 rounded-lg object-cover border border-slate-700 bg-slate-800" />
+          <div>
+            <h1 class="text-sm font-extrabold tracking-wide text-white">AMReport</h1>
+            <p class="text-[11px] text-slate-400">Report Kutipan Event & Laporan Bajet Resit</p>
+          </div>
         </div>
-        <div>
-          <label for="locationTitle">Tajuk Event / Lokasi</label>
-          <input id="locationTitle" value="UTC SHAH ALAM 2026 ." />
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <template x-if="activeTab === 'event'">
+            <button @click="copyEventReport()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+              <i class="fa-regular fa-copy"></i> Copy Teks Report
+            </button>
+          </template>
+          <template x-if="activeTab === 'bajet'">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button @click="exportExcel()" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+                <i class="fa-solid fa-file-excel"></i> Excel
+              </button>
+              <button @click="cetakDokumen()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+                <i class="fa-solid fa-print"></i> Cetak / PDF
+              </button>
+            </div>
+          </template>
         </div>
       </div>
-      <div style="margin-top: 10px;">
-        <label for="recipients">Penerima</label>
-        <input id="recipients" value="En Othman & En Asyraf" />
+
+      <!-- TAB SWITCHER -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button @click="activeTab = 'event'" type="button"
+          class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
+          :class="activeTab === 'event' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'">
+          <i class="fa-solid fa-chart-line"></i> Report Kutipan Event
+        </button>
+        <button @click="activeTab = 'bajet'" type="button"
+          class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
+          :class="activeTab === 'bajet' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'">
+          <i class="fa-solid fa-receipt"></i> Bajet Event & Resit
+        </button>
       </div>
-      <div class="grid-2" style="margin-top: 10px;">
-        <div>
-          <label for="startDate">Tarikh Mula Event</label>
-          <input id="startDate" type="date" />
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-3 sm:p-4 space-y-4">
+
+    <!-- ========================================================= -->
+    <!-- MODUL 1: REPORT KUTIPAN HARIAN EVENT                        -->
+    <!-- ========================================================= -->
+    <div x-show="activeTab === 'event'" class="space-y-4 no-print">
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h2 class="text-xs font-bold text-teal-400 uppercase tracking-wider">Borang Maklumat Report Kutipan</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Salam</label>
+            <input type="text" x-model="eventState.greeting" placeholder="Cth: Assalamualaikum," class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Tajuk Event / Lokasi</label>
+            <input type="text" x-model="eventState.locationTitle" placeholder="Cth: UTC SHAH ALAM 2026 ." class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+          </div>
         </div>
+
         <div>
-          <label for="endDate">Tarikh Tamat Event (Pilihan)</label>
-          <input id="endDate" type="date" />
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Penerima</label>
+          <input type="text" x-model="eventState.recipients" placeholder="Cth: En Othman & En Asyraf" class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
         </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Tarikh Mula Event</label>
+            <input type="date" x-model="eventState.startDate" class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Tarikh Tamat Event (Pilihan)</label>
+            <input type="date" x-model="eventState.endDate" class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">Pilih Tarikh Mula Event untuk menjana senarai tarikh. Jika Tarikh Tamat dikosongkan, senarai dijana hingga akhir bulan tersebut.</p>
       </div>
-      <div class="hint">Jika Tarikh Tamat dikosongkan, senarai akan dijana dari Tarikh Mula hingga akhir bulan tersebut.</div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h2 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Borang Input Amaun Harian Event (RM)</h2>
+
+        <template x-if="eventDates.length === 0">
+          <p class="text-xs text-slate-400 py-3 text-center">Sila pilih <strong class="text-slate-200">Tarikh Mula Event</strong> di atas untuk memaparkan senarai tarikh.</p>
+        </template>
+
+        <div class="space-y-2">
+          <template x-for="d in eventDates" :key="d.isoKey">
+            <div class="grid grid-cols-[84px_1fr] gap-2.5 items-center">
+              <span class="text-xs font-bold text-slate-200" x-text="d.label"></span>
+              <input type="number" step="0.01" min="0" placeholder="0.00"
+                :value="eventState.entries[d.isoKey] ?? ''"
+                @input="updateEventEntry(d.isoKey, $event.target.value)"
+                class="w-full text-sm font-semibold p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+          </template>
+        </div>
+
+        <div class="flex justify-between items-center p-3 rounded-xl bg-teal-950/40 border border-teal-700/50">
+          <span class="text-xs font-bold text-teal-200">Jumlah terkumpul</span>
+          <span class="text-lg font-black text-teal-300" x-text="formatRM(eventTotal())"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button @click="copyEventReport()" type="button" class="bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold py-2.5 px-3 rounded-lg transition">
+            Copy Teks Report
+          </button>
+          <button @click="clearEventEntries()" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold py-2.5 px-3 rounded-lg transition">
+            Reset Amaun
+          </button>
+          <button @click="addNextEventDay()" type="button" class="sm:col-span-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 px-3 rounded-lg transition">
+            + Tambah 1 Hari Seterusnya
+          </button>
+        </div>
+
+        <p class="text-[11px] text-teal-400" x-text="eventStatus"></p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+        <h2 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Pratonton Teks Report</h2>
+        <textarea readonly rows="10" x-model="eventReportText" placeholder="Pratonton teks report akan muncul di sini selepas maklumat diisi..." class="w-full font-mono text-xs leading-relaxed p-3 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 focus:outline-none"></textarea>
+      </div>
+
     </div>
 
-    <div class="card">
-      <h1>Input Amaun Harian Event (RM)</h1>
-      <div id="daysContainer"></div>
-      <div class="summary">
-        <span>Jumlah terkumpul</span>
-        <span class="total-val" id="totalDisplay">RM0.00</span>
+    <!-- ========================================================= -->
+    <!-- MODUL 2: BAJET EVENT & RESIT (MINYAK, TOL & PARKING)        -->
+    <!-- ========================================================= -->
+    <div x-show="activeTab === 'bajet'" class="space-y-4">
+
+      <div class="no-print space-y-4">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-emerald-950/50 border border-emerald-800/60 p-2.5 sm:p-3 rounded-xl text-center">
+            <span class="block text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-0.5">Total Diterima</span>
+            <span class="text-sm sm:text-lg font-black text-emerald-300">RM <span x-text="formatMoney(totalDiterima())"></span></span>
+          </div>
+          <div class="bg-rose-950/50 border border-rose-800/60 p-2.5 sm:p-3 rounded-xl text-center">
+            <span class="block text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-rose-300 mb-0.5">Total Belanja</span>
+            <span class="text-sm sm:text-lg font-black text-rose-300">RM <span x-text="formatMoney(totalBelanja())"></span></span>
+          </div>
+          <div class="p-2.5 sm:p-3 rounded-xl text-center border" :class="bakiAkhir() >= 0 ? 'bg-blue-950/50 border-blue-800/60 text-blue-300' : 'bg-amber-950/50 border-amber-700/60 text-amber-300'">
+            <span class="block text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mb-0.5" x-text="bakiAkhir() >= 0 ? 'Baki Dipulangkan' : 'Tuntutan / Lebihan'"></span>
+            <span class="text-sm sm:text-lg font-black">RM <span x-text="formatMoney(Math.abs(bakiAkhir()))"></span></span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-2.5">
+          <h2 class="text-xs font-bold text-teal-400 uppercase tracking-wider">Semakan Bajet & Baki Ikut Kategori</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <template x-for="kat in ['Minyak', 'Tol', 'Parking']" :key="'track-'+kat">
+              <div class="bg-slate-800/80 border border-slate-700 rounded-lg p-2.5 space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-white" x-text="kat.toUpperCase()"></span>
+                  <span class="text-[11px] font-bold" :class="bakiKategori(kat) >= 0 ? 'text-emerald-400' : 'text-amber-400'" x-text="(bakiKategori(kat) >= 0 ? 'Baki: ' : 'Lebih: ') + 'RM ' + formatMoney(Math.abs(bakiKategori(kat)))"></span>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400">
+                  <span>Diterima: RM <span x-text="formatMoney(diterimaKategori(kat))"></span></span>
+                  <span>Belanja: RM <span x-text="formatMoney(belanjaKategori(kat))"></span></span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- 1. Borang Maklumat Formal & Event -->
+        <form @submit.prevent class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-3">
+          <div class="flex justify-between items-center gap-2 flex-wrap">
+            <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider">1. Borang Maklumat Formal Laporan & Event</h2>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400" x-text="'Profil: ' + (bajetInfo.disediakanOleh || 'umum')"></span>
+              <button @click="confirmResetBajet = !confirmResetBajet" type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-[11px] px-2.5 py-1 rounded-lg font-bold transition">
+                Reset Bajet
+              </button>
+            </div>
+          </div>
+
+          <div x-show="confirmResetBajet" class="p-2.5 rounded-lg bg-rose-950/60 border border-rose-700/60 flex items-center justify-between gap-2 text-xs">
+            <span class="text-rose-200">Kosongkan semua data bajet untuk profil ini?</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button @click="resetBajetData()" type="button" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded font-bold">Ya, Kosongkan</button>
+              <button @click="confirmResetBajet = false" type="button" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded font-bold">Batal</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Kepada (Penerima Formal)</label>
+              <input type="text" x-model="bajetInfo.kepada" placeholder="Cth: Bahagian Kewangan / Pengurus Projek" class="w-full text-xs font-semibold p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Disediakan Oleh (Nama / ID Pengguna)</label>
+              <input type="text" x-model="bajetInfo.disediakanOleh" @change="switchBajetProfile()" placeholder="Cth: Nama Staf / Pengguna" class="w-full text-xs font-semibold p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Nama Event / Lokasi</label>
+              <input type="text" x-model="bajetInfo.namaEvent" placeholder="Cth: UTC SHAH ALAM 2026 ." class="w-full text-xs font-semibold p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">No. Kenderaan / Catatan</label>
+              <input type="text" x-model="bajetInfo.noKenderaan" placeholder="Cth: No. plat kenderaan event" class="w-full text-xs font-semibold p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Tarikh Mula Event</label>
+              <input type="date" x-model="bajetInfo.tarikhMula" class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Tarikh Tamat Event (Pilihan)</label>
+              <input type="date" x-model="bajetInfo.tarikhTamat" class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Disemak Oleh (Jawatan / Nama)</label>
+              <input type="text" x-model="bajetInfo.disemakOleh" placeholder="Cth: Pengurus / Penyelia" class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Diluluskan Oleh (Jawatan / Nama)</label>
+              <input type="text" x-model="bajetInfo.diluluskanOleh" placeholder="Cth: Jabatan Kewangan" class="w-full text-xs p-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500" />
+            </div>
+          </div>
+        </form>
+
+        <!-- 2. Wang Pendahuluan / Advance Diterima -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-3">
+          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+            <h2 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-hand-holding-dollar"></i> 2. Wang Pendahuluan / Advance Diterima
+            </h2>
+            <button @click="tambahDiterima()" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg transition">
+              + Tambah Advance
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <template x-for="(item, index) in senaraiDiterima" :key="'rec-'+index">
+              <div class="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700 space-y-2">
+                <div class="flex items-center gap-2">
+                  <select x-model="item.kategori" class="text-xs p-1.5 rounded bg-slate-900 border border-slate-700 text-white font-semibold">
+                    <option value="Minyak">Minyak</option>
+                    <option value="Parking">Parking</option>
+                    <option value="Tol">Tol</option>
+                    <option value="Lain-lain">Lain-lain</option>
+                  </select>
+                  <input type="text" x-model="item.keterangan" placeholder="Keterangan / Catatan Advance" class="flex-1 text-xs p-1.5 rounded bg-slate-900 border border-slate-700 text-white" />
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                  <div class="relative flex-1 max-w-xs">
+                    <span class="absolute left-2.5 top-1.5 text-xs text-slate-400 font-semibold">RM</span>
+                    <input type="number" step="0.01" placeholder="0.00" x-model.number="item.jumlah" class="w-full text-sm font-bold p-1.5 pl-8 rounded bg-slate-900 border border-slate-700 text-emerald-400 text-right" />
+                  </div>
+                  <button @click="padamDiterima(index)" type="button" class="text-rose-400 hover:text-rose-300 p-1.5">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- 3. Senarai Perbelanjaan & Resit Sebenar -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-3">
+          <div class="py-2 bg-slate-900 border-b border-slate-800 flex justify-between items-center flex-wrap gap-2">
+            <h2 class="text-xs font-bold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-receipt"></i> 3. Senarai Perbelanjaan & Resit Sebenar
+            </h2>
+            <button @click="tambahBelanja()" type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+              + Tambah Resit / Belanja
+            </button>
+          </div>
+
+          <div class="space-y-3 pt-1">
+            <template x-for="(resit, index) in senaraiBelanja" :key="'exp-'+index">
+              <div class="p-3 rounded-lg bg-slate-800/80 border border-slate-700 space-y-2">
+                <div class="flex justify-between items-center gap-2">
+                  <div class="flex items-center gap-1">
+                    <span class="text-[10px] font-bold bg-slate-700 text-slate-200 px-2 py-0.5 rounded" x-text="'Item #' + (index + 1)"></span>
+                    <button @click="gerakAtas(index)" :disabled="index === 0" type="button" class="bg-slate-700 hover:bg-slate-600 disabled:opacity-30 text-slate-200 text-[10px] px-1.5 py-0.5 rounded" title="Gerak Ke Atas">
+                      <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+                    <button @click="gerakBawah(index)" :disabled="index === senaraiBelanja.length - 1" type="button" class="bg-slate-700 hover:bg-slate-600 disabled:opacity-30 text-slate-200 text-[10px] px-1.5 py-0.5 rounded" title="Gerak Ke Bawah">
+                      <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <select x-model="resit.kategori" class="text-xs p-1 border rounded bg-slate-900 border-slate-700 text-white font-semibold">
+                      <option value="Minyak">Minyak</option>
+                      <option value="Tol">Tol</option>
+                      <option value="Parking">Parking</option>
+                      <option value="Lain-lain">Lain-lain</option>
+                    </select>
+                    <button @click="padamBelanja(index)" type="button" class="text-rose-400 hover:text-rose-300 p-1">
+                      <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input type="date" x-model="resit.tarikh" class="text-xs p-1.5 border rounded bg-slate-900 border-slate-700 text-white" />
+                  <input type="text" x-model="resit.butiran" placeholder="Butiran Resit (Cth: Stesen Minyak / Tol / Parking)" class="text-xs p-1.5 border rounded bg-slate-900 border-slate-700 text-white" />
+                  <input type="text" x-model="resit.noRujukan" placeholder="No. Resit / Catatan" class="text-xs p-1.5 border rounded bg-slate-900 border-slate-700 text-white" />
+                </div>
+
+                <div class="pt-2 border-t border-slate-700 flex justify-between items-center gap-2 flex-wrap">
+                  <div class="flex items-center gap-2">
+                    <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs px-2.5 py-1.5 rounded font-medium flex items-center gap-1">
+                      <i class="fa-solid fa-camera"></i>
+                      <span x-text="resit.gambar ? 'Tukar Gambar' : '+ Upload Resit'"></span>
+                      <input type="file" accept="image/*" class="hidden" @change="uploadGambar($event, index)" />
+                    </label>
+                    <template x-if="resit.gambar">
+                      <button type="button" @click="padamGambar(index)" class="bg-rose-900/60 hover:bg-rose-900 text-rose-200 text-xs px-2.5 py-1.5 rounded font-semibold flex items-center gap-1">
+                        <i class="fa-solid fa-trash-can"></i> Padam Gambar
+                      </button>
+                    </template>
+                  </div>
+
+                  <div class="flex items-center gap-1">
+                    <span class="text-xs font-semibold text-slate-400">RM</span>
+                    <input type="number" step="0.01" placeholder="0.00" x-model.number="resit.jumlah" class="w-32 text-sm font-bold p-1 border rounded bg-slate-900 border-slate-700 text-rose-400 text-right" />
+                  </div>
+                </div>
+
+                <template x-if="resit.gambar">
+                  <div class="mt-2 relative inline-block">
+                    <img :src="resit.gambar" class="h-24 w-auto rounded border border-slate-700 object-cover" />
+                    <button type="button" @click="padamGambar(index)" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow hover:bg-rose-700">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
       </div>
-      <div class="actions">
-        <button id="copyBtn" type="button">Copy Teks Report</button>
-        <button id="clearBtn" type="button" class="secondary">Reset Amaun</button>
-        <button id="addNextDayBtn" type="button" class="full">+ Tambah 1 Hari Seterusnya</button>
+
+      <!-- PRINT AREA -->
+      <div class="print-only">
+        <!-- HALAMAN 1: BORANG UTAMA (PORTRAIT A4) -->
+        <div class="print-page space-y-3">
+          <div class="border-b-2 border-slate-900 pb-1.5 mb-2 flex justify-between items-end">
+            <div>
+              <h1 class="text-lg font-extrabold uppercase tracking-tight text-slate-900">PENYATA BAJET EVENT & PENYELARASAN RESIT</h1>
+              <p class="text-[8pt] text-slate-600 font-medium">Borang Rasmi Penggunaan Bajet & Lampiran Resit Event</p>
+            </div>
+            <div class="text-right text-[8pt]">
+              <p><span class="font-bold">Tarikh Cetak:</span> <span x-text="bajetInfo.tarikhCetak"></span></p>
+              <p><span class="font-bold">Status:</span> <span class="font-bold text-slate-900" x-text="bakiAkhir() >= 0 ? 'BAKI DIPULANGKAN' : 'TUNTUTAN / LEBIHAN'"></span></p>
+            </div>
+          </div>
+
+          <table class="w-full text-[9pt] border-collapse">
+            <tr>
+              <td class="w-28 font-bold text-slate-700 py-0.5">Kepada</td>
+              <td class="py-0.5">: <span class="font-bold uppercase" x-text="bajetInfo.kepada || '-'"></span></td>
+              <td class="w-28 font-bold text-slate-700 py-0.5">Event / Lokasi</td>
+              <td class="py-0.5">: <span class="font-bold uppercase" x-text="bajetInfo.namaEvent || '-'"></span></td>
+            </tr>
+            <tr>
+              <td class="font-bold text-slate-700 py-0.5">Disediakan Oleh</td>
+              <td class="py-0.5">: <span class="uppercase" x-text="bajetInfo.disediakanOleh || '-'"></span></td>
+              <td class="font-bold text-slate-700 py-0.5">Tempoh Event</td>
+              <td class="py-0.5">: <span x-text="tempohFormatted()"></span></td>
+            </tr>
+            <tr>
+              <td class="font-bold text-slate-700 py-0.5">No. Kenderaan</td>
+              <td colspan="3" class="py-0.5">: <span class="uppercase" x-text="bajetInfo.noKenderaan || '-'"></span></td>
+            </tr>
+          </table>
+
+          <div>
+            <h2 class="text-[9pt] font-bold uppercase text-slate-900 mb-1 border-b border-slate-400 pb-0.5">1. Wang Pendahuluan Diterima (Advance)</h2>
+            <table class="print-table">
+              <thead>
+                <tr>
+                  <th class="w-10 text-center">No</th>
+                  <th class="w-28 text-left">Kategori</th>
+                  <th class="text-left">Keterangan Advance</th>
+                  <th class="w-32 text-right">Jumlah (RM)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(item, index) in senaraiDiterima" :key="'p-rec-'+index">
+                  <tr>
+                    <td class="text-center" x-text="index + 1"></td>
+                    <td class="font-medium" x-text="item.kategori"></td>
+                    <td x-text="item.keterangan || '-'"></td>
+                    <td class="text-right font-semibold" x-text="formatMoney(item.jumlah)"></td>
+                  </tr>
+                </template>
+                <tr class="bg-slate-50 font-bold">
+                  <td colspan="3" class="text-right uppercase text-[8.5pt]">Total Diterima:</td>
+                  <td class="text-right" x-text="'RM ' + formatMoney(totalDiterima())"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h2 class="text-[9pt] font-bold uppercase text-slate-900 mb-1 border-b border-slate-400 pb-0.5">2. Senarai Perbelanjaan & Resit Sebenar</h2>
+            <table class="print-table">
+              <thead>
+                <tr>
+                  <th class="w-10 text-center">No</th>
+                  <th class="w-24 text-left">Tarikh</th>
+                  <th class="w-24 text-left">Kategori</th>
+                  <th class="text-left">Butiran Perbelanjaan / Resit</th>
+                  <th class="w-28 text-center">No. Resit</th>
+                  <th class="w-32 text-right">Jumlah (RM)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(resit, index) in senaraiBelanja" :key="'p-exp-'+index">
+                  <tr>
+                    <td class="text-center" x-text="index + 1"></td>
+                    <td class="text-[8pt]" x-text="resit.tarikh || '-'"></td>
+                    <td class="font-medium" x-text="resit.kategori"></td>
+                    <td x-text="resit.butiran || '-'"></td>
+                    <td class="text-center text-[8pt]" x-text="resit.noRujukan || '-'"></td>
+                    <td class="text-right font-semibold" x-text="formatMoney(resit.jumlah)"></td>
+                  </tr>
+                </template>
+                <tr class="bg-slate-50 font-bold">
+                  <td colspan="5" class="text-right uppercase text-[8.5pt]">Total Belanja Sebenar:</td>
+                  <td class="text-right" x-text="'RM ' + formatMoney(totalBelanja())"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="border border-slate-900 p-2.5 rounded-lg bg-slate-50 flex justify-between items-center text-[9pt]">
+            <div>
+              <span class="font-extrabold uppercase text-slate-900">Ringkasan Baki Penyelarasan:</span>
+              <span class="text-slate-600 text-[8pt] block" x-text="bakiAkhir() >= 0 ? '*Duit berlebihan perlu dipulangkan' : '*Jumlah perbelanjaan melebihi wang pendahuluan diterima'"></span>
+            </div>
+            <div class="text-right">
+              <span class="text-xs uppercase font-bold" x-text="bakiAkhir() >= 0 ? 'Baki Dipulangkan:' : 'Jumlah Lebihan:'"></span>
+              <span class="text-base font-black ml-2 text-slate-900" x-text="'RM ' + formatMoney(Math.abs(bakiAkhir()))"></span>
+            </div>
+          </div>
+
+          <div class="pt-4">
+            <div class="grid grid-cols-3 gap-4 text-center text-[8.5pt]">
+              <div class="space-y-12">
+                <p class="font-bold">Disediakan Oleh:</p>
+                <div>
+                  <div class="border-b border-slate-800 w-4/5 mx-auto mb-1"></div>
+                  <p class="font-bold uppercase text-[8pt]" x-text="bajetInfo.disediakanOleh || 'Pemohon'"></p>
+                  <p class="text-[7.5pt] text-slate-500">Tarikh:</p>
+                </div>
+              </div>
+              <div class="space-y-12">
+                <p class="font-bold">Disemak Oleh:</p>
+                <div>
+                  <div class="border-b border-slate-800 w-4/5 mx-auto mb-1"></div>
+                  <p class="font-bold uppercase text-[8pt]" x-text="bajetInfo.disemakOleh || 'Penyemak'"></p>
+                  <p class="text-[7.5pt] text-slate-500">Tarikh:</p>
+                </div>
+              </div>
+              <div class="space-y-12">
+                <p class="font-bold">Diluluskan Oleh:</p>
+                <div>
+                  <div class="border-b border-slate-800 w-4/5 mx-auto mb-1"></div>
+                  <p class="font-bold uppercase text-[8pt]" x-text="bajetInfo.diluluskanOleh || 'Pelulus'"></p>
+                  <p class="text-[7.5pt] text-slate-500">Tarikh:</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HALAMAN LAMPIRAN GAMBAR RESIT (ROTATE 90 DEGREE, GRID 4 KOLUM) -->
+        <template x-for="(chunk, pageIndex) in resitChunks" :key="'chunk-'+pageIndex">
+          <div class="rotated-landscape-page">
+            <div class="border-b-2 border-slate-900 pb-1 mb-2 flex justify-between items-center">
+              <h2 class="text-xs font-bold uppercase tracking-wide text-slate-900" x-text="'LAMPIRAN: GAMBAR RESIT ASLI (Halaman ' + (pageIndex + 1) + ' dari ' + resitChunks.length + ')'"></h2>
+              <span class="text-[8.5pt] font-semibold text-slate-600" x-text="'Event: ' + (bajetInfo.namaEvent || '-') + (bajetInfo.disediakanOleh ? ' | ' + bajetInfo.disediakanOleh : '')"></span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2.5 items-stretch h-[162mm]">
+              <template x-for="r in chunk" :key="'r-img-'+r.idx">
+                <div class="border-2 border-slate-400 p-2 rounded-lg bg-white flex flex-col justify-between break-inside-avoid shadow-sm h-full">
+                  <div class="w-full bg-slate-100 p-1.5 rounded border border-slate-300 mb-1.5 shrink-0">
+                    <div class="flex justify-between items-center gap-1">
+                      <span class="text-[8.5pt] font-extrabold text-slate-900 truncate" x-text="'#' + (r.idx + 1) + ' — ' + (r.butiran || '-')"></span>
+                      <span class="text-[8.5pt] font-extrabold text-slate-900 whitespace-nowrap" x-text="'RM ' + formatMoney(r.jumlah)"></span>
+                    </div>
+                    <p class="text-[7.5pt] text-slate-600 mt-0.5 truncate" x-text="r.kategori + (r.tarikh ? ' | ' + r.tarikh : '') + (r.noRujukan ? ' | ' + r.noRujukan : '')"></p>
+                  </div>
+
+                  <div class="w-full flex-1 flex justify-center items-center overflow-hidden bg-slate-50 p-1.5 rounded border border-slate-200 min-h-0">
+                    <img :src="r.gambar" class="max-h-full max-w-full object-contain rounded" />
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
       </div>
-      <div class="hint" id="statusMsg">Data disimpan automatik dalam browser peranti ini.</div>
     </div>
 
-    <div class="card">
-      <h1>Pratonton Teks Report</h1>
-      <textarea id="reportOutput" readonly></textarea>
-    </div>
-  </div>
+  </main>
 
   <script>
-    const STORAGE_KEY = "utc_event_report_v2";
-    const daysContainer = document.getElementById("daysContainer");
-    const totalDisplay = document.getElementById("totalDisplay");
-    const reportOutput = document.getElementById("reportOutput");
-    const statusMsg = document.getElementById("statusMsg");
-    const startDateInput = document.getElementById("startDate");
-    const endDateInput = document.getElementById("endDate");
-
-    let state = loadState();
-
-    function loadState() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved && saved.startDate) return saved;
-      } catch (e) {}
-      return {
-        greeting: "Assalamualaikum,",
-        recipients: "En Othman & En Asyraf",
-        locationTitle: "UTC SHAH ALAM 2026 .",
-        startDate: "2026-12-04",
-        endDate: "",
-        entries: {
-          "2026-12-04": 506.22,
-          "2026-12-05": 2191.10
-        }
-      };
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function formatRM(num) {
-      return "RM" + Number(num || 0).toLocaleString("en-MY", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function parseLocalDate(isoStr) {
-      const [y, m, d] = isoStr.split("-").map(Number);
-      return new Date(y, m - 1, d);
-    }
-
-    function toIsoDate(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    function getEventDates() {
-      if (!state.startDate) return [];
-      const start = parseLocalDate(state.startDate);
-      if (isNaN(start.getTime())) return [];
-
-      let end;
-      if (state.endDate) {
-        end = parseLocalDate(state.endDate);
-        if (isNaN(end.getTime()) || end < start) end = start;
-      } else {
-        end = new Date(start.getFullYear(), start.getMonth() + 1, 0);
-      }
-
-      const dates = [];
-      const cur = new Date(start);
-      while (cur <= end) {
-        dates.push(new Date(cur));
-        cur.setDate(cur.getDate() + 1);
-      }
-      return dates;
-    }
-
-    function renderDays() {
-      state.startDate = startDateInput.value;
-      state.endDate = endDateInput.value;
-
-      const dates = getEventDates();
-      daysContainer.innerHTML = "";
-
-      dates.forEach((dt) => {
-        const isoKey = toIsoDate(dt);
-        const dd = String(dt.getDate()).padStart(2, "0");
-        const mm = String(dt.getMonth() + 1).padStart(2, "0");
-        const val = state.entries[isoKey] ?? "";
-
-        const row = document.createElement("div");
-        row.className = "row";
-
-        const lbl = document.createElement("span");
-        lbl.className = "date-label";
-        lbl.textContent = `${dd}/${mm}`;
-
-        const inp = document.createElement("input");
-        inp.type = "number";
-        inp.step = "0.01";
-        inp.min = "0";
-        inp.placeholder = "0.00";
-        inp.value = val;
-
-        inp.addEventListener("input", () => {
-          const parsed = parseFloat(inp.value);
-          if (!isNaN(parsed)) {
-            state.entries[isoKey] = parsed;
-          } else {
-            delete state.entries[isoKey];
-          }
-          saveState();
-          updateReport();
-        });
-
-        row.appendChild(lbl);
-        row.appendChild(inp);
-        daysContainer.appendChild(row);
-      });
-
-      updateReport();
-    }
-
-    function updateReport() {
-      state.greeting = document.getElementById("greeting").value;
-      state.recipients = document.getElementById("recipients").value;
-      state.locationTitle = document.getElementById("locationTitle").value;
-
-      const dates = getEventDates();
-      let sum = 0;
-      const lines = [];
-
-      dates.forEach((dt) => {
-        const isoKey = toIsoDate(dt);
-        const dd = String(dt.getDate()).padStart(2, "0");
-        const mm = String(dt.getMonth() + 1).padStart(2, "0");
-        const raw = state.entries[isoKey];
-
-        if (typeof raw === "number" && !isNaN(raw) && raw !== 0) {
-          sum += raw;
-          lines.push(`${dd}/${mm} - ${formatRM(raw)}`);
-        } else {
-          lines.push(`${dd}/${mm} -`);
-        }
-      });
-
-      totalDisplay.textContent = formatRM(sum);
-
-      const text = [
-        state.greeting,
-        "",
-        state.recipients,
-        "",
-        state.locationTitle,
-        "",
-        ...lines,
-        "",
-        `Jumlah terkumpul - *${formatRM(sum)}*`,
-        "",
-        "Terima kasih."
-      ].join("\n");
-
-      reportOutput.value = text;
-      saveState();
-    }
-
-    document.getElementById("addNextDayBtn").addEventListener("click", () => {
-      const dates = getEventDates();
-      if (!dates.length) return;
-      const last = new Date(dates[dates.length - 1]);
-      last.setDate(last.getDate() + 1);
-      endDateInput.value = toIsoDate(last);
-      renderDays();
-      statusMsg.textContent = `Tarikh tamat dikemas kini ke ${toIsoDate(last)}.`;
-    });
-
-    document.getElementById("greeting").addEventListener("input", updateReport);
-    document.getElementById("recipients").addEventListener("input", updateReport);
-    document.getElementById("locationTitle").addEventListener("input", updateReport);
-    startDateInput.addEventListener("change", renderDays);
-    endDateInput.addEventListener("change", renderDays);
-
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(reportOutput.value);
-        statusMsg.textContent = "Teks report berjaya disalin ke clipboard.";
-      } catch (e) {
-        reportOutput.select();
-        document.execCommand("copy");
-        statusMsg.textContent = "Teks dipilih. Sila tekan Copy.";
-      }
-    });
-
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      state.entries = {};
-      saveState();
-      renderDays();
-      statusMsg.textContent = "Semua amaun telah dikosongkan.";
-    });
-
-    document.getElementById("greeting").value = state.greeting;
-    document.getElementById("recipients").value = state.recipients;
-    document.getElementById("locationTitle").value = state.locationTitle;
-    startDateInput.value = state.startDate;
-    endDateInput.value = state.endDate || "";
-
-    renderDays();
-
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./service-worker.js").catch(() => {});
       });
+    }
+
+    function amReportApp() {
+      return {
+        activeTab: "event",
+        confirmResetBajet: false,
+        eventStorageKey: "amreport_kutipan_v2",
+        bajetBaseKey: "amreport_bajet_event_v4",
+        eventStatus: "Data disimpan automatik dalam browser peranti ini.",
+
+        eventState: {
+          greeting: "",
+          recipients: "",
+          locationTitle: "",
+          startDate: "",
+          endDate: "",
+          entries: {}
+        },
+
+        bajetInfo: {
+          kepada: "",
+          disediakanOleh: "",
+          namaEvent: "",
+          noKenderaan: "",
+          tarikhMula: "",
+          tarikhTamat: "",
+          disemakOleh: "",
+          diluluskanOleh: "",
+          tarikhCetak: new Date().toLocaleDateString("ms-MY", { day: "2-digit", month: "2-digit", year: "numeric" })
+        },
+
+        senaraiDiterima: [
+          { kategori: "Minyak", keterangan: "", jumlah: null },
+          { kategori: "Parking", keterangan: "", jumlah: null },
+          { kategori: "Tol", keterangan: "", jumlah: null }
+        ],
+
+        senaraiBelanja: [],
+
+        init() {
+          const savedEvent = localStorage.getItem(this.eventStorageKey);
+          if (savedEvent) {
+            try {
+              const p = JSON.parse(savedEvent);
+              if (p) {
+                this.eventState = { ...this.eventState, ...p };
+              }
+            } catch (e) {}
+          }
+
+          const lastUser = localStorage.getItem(`${this.bajetBaseKey}_last_user`) || "";
+          if (lastUser) {
+            this.bajetInfo.disediakanOleh = lastUser;
+          }
+          this.loadBajetProfile(this.activeBajetKey());
+
+          this.$watch("eventState", () => {
+            localStorage.setItem(this.eventStorageKey, JSON.stringify(this.eventState));
+          }, { deep: true });
+
+          this.$watch("bajetInfo", () => this.saveBajetData(), { deep: true });
+          this.$watch("senaraiDiterima", () => this.saveBajetData(), { deep: true });
+          this.$watch("senaraiBelanja", () => this.saveBajetData(), { deep: true });
+        },
+
+        parseLocalDate(isoStr) {
+          const [y, m, d] = isoStr.split("-").map(Number);
+          return new Date(y, m - 1, d);
+        },
+
+        toIsoDate(dt) {
+          const y = dt.getFullYear();
+          const m = String(dt.getMonth() + 1).padStart(2, "0");
+          const d = String(dt.getDate()).padStart(2, "0");
+          return `${y}-${m}-${d}`;
+        },
+
+        get eventDates() {
+          if (!this.eventState.startDate) return [];
+          const start = this.parseLocalDate(this.eventState.startDate);
+          if (isNaN(start.getTime())) return [];
+
+          let end;
+          if (this.eventState.endDate) {
+            end = this.parseLocalDate(this.eventState.endDate);
+            if (isNaN(end.getTime()) || end < start) end = start;
+          } else {
+            end = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+          }
+
+          const list = [];
+          const cur = new Date(start);
+          while (cur <= end) {
+            const dd = String(cur.getDate()).padStart(2, "0");
+            const mm = String(cur.getMonth() + 1).padStart(2, "0");
+            list.push({
+              isoKey: this.toIsoDate(cur),
+              label: `${dd}/${mm}`
+            });
+            cur.setDate(cur.getDate() + 1);
+          }
+          return list;
+        },
+
+        updateEventEntry(isoKey, valStr) {
+          const parsed = parseFloat(valStr);
+          if (valStr !== "" && !isNaN(parsed)) {
+            this.eventState.entries[isoKey] = parsed;
+          } else {
+            this.eventState.entries[isoKey] = null;
+          }
+          localStorage.setItem(this.eventStorageKey, JSON.stringify(this.eventState));
+        },
+
+        eventTotal() {
+          return this.eventDates.reduce((sum, d) => {
+            const raw = this.eventState.entries[d.isoKey];
+            return sum + (typeof raw === "number" && !isNaN(raw) ? raw : 0);
+          }, 0);
+        },
+
+        formatRM(num) {
+          return "RM" + Number(num || 0).toLocaleString("en-MY", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+        },
+
+        get eventReportText() {
+          const lines = this.eventDates.map((d) => {
+            const raw = this.eventState.entries[d.isoKey];
+            if (typeof raw === "number" && !isNaN(raw) && raw !== 0) {
+              return `${d.label} - ${this.formatRM(raw)}`;
+            }
+            return `${d.label} -`;
+          });
+
+          return [
+            this.eventState.greeting,
+            "",
+            this.eventState.recipients,
+            "",
+            this.eventState.locationTitle,
+            "",
+            ...lines,
+            "",
+            `Jumlah terkumpul - *${this.formatRM(this.eventTotal())}*`,
+            "",
+            "Terima kasih."
+          ].join("\n");
+        },
+
+        addNextEventDay() {
+          if (!this.eventDates.length) return;
+          const last = this.parseLocalDate(this.eventDates[this.eventDates.length - 1].isoKey);
+          last.setDate(last.getDate() + 1);
+          this.eventState.endDate = this.toIsoDate(last);
+          this.eventStatus = `Tarikh tamat dikemas kini ke ${this.eventState.endDate}.`;
+        },
+
+        clearEventEntries() {
+          this.eventState.entries = {};
+          localStorage.setItem(this.eventStorageKey, JSON.stringify(this.eventState));
+          this.eventStatus = "Semua amaun kutipan telah dikosongkan.";
+        },
+
+        async copyEventReport() {
+          try {
+            await navigator.clipboard.writeText(this.eventReportText);
+            this.eventStatus = "Teks report berjaya disalin ke clipboard.";
+          } catch (e) {
+            this.eventStatus = "Gagal menyalin automatik. Sila salin dari kotak pratonton.";
+          }
+        },
+
+        activeBajetKey() {
+          const slug = (this.bajetInfo.disediakanOleh || "umum")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "_");
+          return `${this.bajetBaseKey}_${slug || "umum"}`;
+        },
+
+        loadBajetProfile(key) {
+          const raw = localStorage.getItem(key);
+          if (!raw) return false;
+          try {
+            const parsed = JSON.parse(raw);
+            this.bajetInfo = { ...this.bajetInfo, ...(parsed.info || {}) };
+            if (Array.isArray(parsed.senaraiDiterima)) {
+              this.senaraiDiterima = parsed.senaraiDiterima;
+            }
+            if (Array.isArray(parsed.senaraiBelanja)) {
+              this.senaraiBelanja = parsed.senaraiBelanja;
+            }
+            return true;
+          } catch (e) {
+            return false;
+          }
+        },
+
+        switchBajetProfile() {
+          const name = (this.bajetInfo.disediakanOleh || "").trim();
+          localStorage.setItem(`${this.bajetBaseKey}_last_user`, name);
+          const loaded = this.loadBajetProfile(this.activeBajetKey());
+          if (!loaded) {
+            this.senaraiDiterima = [
+              { kategori: "Minyak", keterangan: "", jumlah: null },
+              { kategori: "Parking", keterangan: "", jumlah: null },
+              { kategori: "Tol", keterangan: "", jumlah: null }
+            ];
+            this.senaraiBelanja = [];
+            this.bajetInfo.namaEvent = "";
+            this.bajetInfo.noKenderaan = "";
+            this.saveBajetData();
+          }
+        },
+
+        saveBajetData() {
+          try {
+            const name = (this.bajetInfo.disediakanOleh || "").trim();
+            localStorage.setItem(`${this.bajetBaseKey}_last_user`, name);
+            localStorage.setItem(this.activeBajetKey(), JSON.stringify({
+              info: this.bajetInfo,
+              senaraiDiterima: this.senaraiDiterima,
+              senaraiBelanja: this.senaraiBelanja
+            }));
+          } catch (e) {
+            this.eventStatus = "Storan penuh. Sila buang atau kecilkan gambar resit.";
+          }
+        },
+
+        formatMoney(val) {
+          return Number(val || 0).toLocaleString("en-MY", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+        },
+
+        totalDiterima() {
+          return this.senaraiDiterima.reduce((sum, item) => sum + (Number(item.jumlah) || 0), 0);
+        },
+
+        totalBelanja() {
+          return this.senaraiBelanja.reduce((sum, item) => sum + (Number(item.jumlah) || 0), 0);
+        },
+
+        bakiAkhir() {
+          return this.totalDiterima() - this.totalBelanja();
+        },
+
+        diterimaKategori(kat) {
+          return this.senaraiDiterima
+            .filter(i => i.kategori === kat)
+            .reduce((sum, i) => sum + (Number(i.jumlah) || 0), 0);
+        },
+
+        belanjaKategori(kat) {
+          return this.senaraiBelanja
+            .filter(i => i.kategori === kat)
+            .reduce((sum, i) => sum + (Number(i.jumlah) || 0), 0);
+        },
+
+        bakiKategori(kat) {
+          return this.diterimaKategori(kat) - this.belanjaKategori(kat);
+        },
+
+        tempohFormatted() {
+          if (!this.bajetInfo.tarikhMula) return "-";
+          if (!this.bajetInfo.tarikhTamat || this.bajetInfo.tarikhMula === this.bajetInfo.tarikhTamat) {
+            return this.bajetInfo.tarikhMula;
+          }
+          return `${this.bajetInfo.tarikhMula} hingga ${this.bajetInfo.tarikhTamat}`;
+        },
+
+        get resitChunks() {
+          const withImg = this.senaraiBelanja
+            .map((item, idx) => ({ ...item, idx }))
+            .filter(item => item.gambar);
+          const chunks = [];
+          for (let i = 0; i < withImg.length; i += 4) {
+            chunks.push(withImg.slice(i, i + 4));
+          }
+          return chunks;
+        },
+
+        tambahDiterima() {
+          this.senaraiDiterima.push({ kategori: "Minyak", keterangan: "", jumlah: null });
+        },
+
+        padamDiterima(i) {
+          this.senaraiDiterima.splice(i, 1);
+        },
+
+        tambahBelanja() {
+          this.senaraiBelanja.push({
+            tarikh: this.bajetInfo.tarikhMula || "",
+            kategori: "Minyak",
+            butiran: "",
+            noRujukan: "",
+            jumlah: null,
+            gambar: null
+          });
+        },
+
+        padamBelanja(i) {
+          this.senaraiBelanja.splice(i, 1);
+        },
+
+        gerakAtas(i) {
+          if (i > 0) {
+            const temp = this.senaraiBelanja.splice(i, 1)[0];
+            this.senaraiBelanja.splice(i - 1, 0, temp);
+          }
+        },
+
+        gerakBawah(i) {
+          if (i < this.senaraiBelanja.length - 1) {
+            const temp = this.senaraiBelanja.splice(i, 1)[0];
+            this.senaraiBelanja.splice(i + 1, 0, temp);
+          }
+        },
+
+        uploadGambar(event, index) {
+          const file = event.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement("canvas");
+              const maxDim = 900;
+              let w = img.width;
+              let h = img.height;
+              if (w > h && w > maxDim) {
+                h *= maxDim / w;
+                w = maxDim;
+              } else if (h >= w && h > maxDim) {
+                w *= maxDim / h;
+                h = maxDim;
+              }
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              this.senaraiBelanja[index].gambar = canvas.toDataURL("image/jpeg", 0.72);
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+          event.target.value = "";
+        },
+
+        padamGambar(i) {
+          this.senaraiBelanja[i].gambar = null;
+        },
+
+        resetBajetData() {
+          this.senaraiDiterima = [
+            { kategori: "Minyak", keterangan: "", jumlah: null },
+            { kategori: "Parking", keterangan: "", jumlah: null },
+            { kategori: "Tol", keterangan: "", jumlah: null }
+          ];
+          this.senaraiBelanja = [];
+          this.bajetInfo.kepada = "";
+          this.bajetInfo.namaEvent = "";
+          this.bajetInfo.noKenderaan = "";
+          this.bajetInfo.tarikhMula = "";
+          this.bajetInfo.tarikhTamat = "";
+          this.bajetInfo.disemakOleh = "";
+          this.bajetInfo.diluluskanOleh = "";
+          this.confirmResetBajet = false;
+          localStorage.removeItem(this.activeBajetKey());
+        },
+
+        cetakDokumen() {
+          this.bajetInfo.tarikhCetak = new Date().toLocaleDateString("ms-MY", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric"
+          });
+          const evt = this.bajetInfo.namaEvent ? this.bajetInfo.namaEvent.replace(/[^a-zA-Z0-9]/g, "_") : "Bajet_Event";
+          const tarikh = this.bajetInfo.tarikhMula ? this.bajetInfo.tarikhMula : "Tanpa_Tarikh";
+          document.title = `Penyata_${evt}_${tarikh}`;
+          this.activeTab = "bajet";
+          this.$nextTick(() => {
+            window.print();
+          });
+        },
+
+        exportExcel() {
+          const wb = XLSX.utils.book_new();
+          const rows = [
+            ["LAPORAN PENGGUNAAN BAJET EVENT & PENYELARASAN RESIT"],
+            ["Kepada:", this.bajetInfo.kepada],
+            ["Disediakan Oleh:", this.bajetInfo.disediakanOleh],
+            ["Event / Lokasi:", this.bajetInfo.namaEvent],
+            ["Tempoh:", this.tempohFormatted()],
+            ["No. Kenderaan:", this.bajetInfo.noKenderaan],
+            [],
+            ["RINGKASAN IKUT KATEGORI"],
+            ["Kategori", "Diterima (RM)", "Belanja (RM)", "Baki / Lebihan (RM)"]
+          ];
+
+          ["Minyak", "Tol", "Parking", "Lain-lain"].forEach((kat) => {
+            rows.push([
+              kat,
+              this.diterimaKategori(kat),
+              this.belanjaKategori(kat),
+              this.bakiKategori(kat)
+            ]);
+          });
+
+          rows.push([]);
+          rows.push(["1. WANG PENDAHULUAN / ADVANCE DITERIMA"]);
+          rows.push(["No", "Kategori", "Keterangan", "Jumlah (RM)"]);
+
+          this.senaraiDiterima.forEach((item, i) => {
+            rows.push([i + 1, item.kategori, item.keterangan, Number(item.jumlah || 0)]);
+          });
+          rows.push(["", "", "TOTAL DITERIMA", this.totalDiterima()]);
+          rows.push([]);
+          rows.push(["2. SENARAI PERBELANJAAN & RESIT SEBENAR"]);
+          rows.push(["No", "Tarikh", "Kategori", "Butiran", "No. Resit", "Jumlah (RM)"]);
+
+          this.senaraiBelanja.forEach((r, i) => {
+            rows.push([i + 1, r.tarikh, r.kategori, r.butiran, r.noRujukan, Number(r.jumlah || 0)]);
+          });
+          rows.push(["", "", "", "", "TOTAL BELANJA", this.totalBelanja()]);
+          rows.push(["", "", "", "", "BAKI PENYELARASAN", this.bakiAkhir()]);
+
+          const ws = XLSX.utils.aoa_to_sheet(rows);
+          XLSX.utils.book_append_sheet(wb, ws, "Bajet Event");
+          XLSX.writeFile(wb, "Laporan_Bajet_Event.xlsx");
+        }
+      };
     }
   </script>
 </body>
