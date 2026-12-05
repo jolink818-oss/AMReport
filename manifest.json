@@ -1,0 +1,24 @@
+{
+  "name": "Report Event UTC Shah Alam",
+  "short_name": "Report Event",
+  "description": "Kira jumlah terkumpul harian event dan jana teks report dengan pantas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "ms",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
