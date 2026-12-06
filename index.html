@@ -1197,8 +1197,9 @@
         },
 
         tambahBelanja() {
+          const todayIso = this.toIsoDate(new Date());
           this.senaraiBelanja.push({
-            tarikh: this.bajetInfo.tarikhMula || "",
+            tarikh: todayIso,
             kategori: "Minyak (Fuel)",
             butiran: "",
             noRujukan: "",
