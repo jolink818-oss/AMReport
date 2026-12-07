@@ -1035,7 +1035,7 @@
           }
         },
 
-        exportBackupJson() {
+        async exportBackupJson() {
           const backup = {
             app: "AMReport",
             version: 16,
@@ -1048,15 +1048,41 @@
               senaraiBelanja: this.senaraiBelanja
             }
           };
-          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const jsonText = JSON.stringify(backup, null, 2);
+          const fileName = `AMReport_Backup_${this.toIsoDate(new Date())}.json`;
+          const blob = new Blob([jsonText], { type: "application/json" });
+
+          // Muat turun fail ke peranti dahulu
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `AMReport_Backup_${this.toIsoDate(new Date())}.json`;
+          a.download = fileName;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          // Buka dialog Share asli peranti (Web Share API) jika disokong
+          if (navigator.share) {
+            try {
+              const fileObj = new File([blob], fileName, { type: "application/json" });
+              if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+                await navigator.share({
+                  title: "Backup Data AMReport",
+                  text: `Fail sandaran AMReport (${fileName})`,
+                  files: [fileObj]
+                });
+                this.globalNotice = "Fail sandaran (.json) dimuat turun & sedia untuk dikongsi.";
+                return;
+              }
+            } catch (err) {
+              if (err && err.name === "AbortError") {
+                this.globalNotice = "Fail sandaran (.json) berjaya dimuat turun.";
+                return;
+              }
+            }
+          }
+
           this.globalNotice = "Fail sandaran (.json) berjaya dimuat turun.";
         },
 
