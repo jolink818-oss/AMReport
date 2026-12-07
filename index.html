@@ -745,6 +745,7 @@
     function amReportApp() {
       return {
         activeTab: "event",
+        tabStorageKey: "amreport_active_tab_v1",
         confirmResetEvent: false,
         confirmResetBajet: false,
         previewResit: null,
@@ -787,6 +788,11 @@
         senaraiBelanja: [],
 
         async init() {
+          const savedTab = localStorage.getItem(this.tabStorageKey);
+          if (savedTab === "event" || savedTab === "bajet") {
+            this.activeTab = savedTab;
+          }
+
           const savedEvent = localStorage.getItem(this.eventStorageKey);
           if (savedEvent) {
             try {
@@ -810,7 +816,12 @@
           this.$watch("bajetInfo", () => this.scheduleSaveBajetData(), { deep: true });
           this.$watch("senaraiDiterima", () => this.scheduleSaveBajetData(), { deep: true });
           this.$watch("senaraiBelanja", () => this.scheduleSaveBajetData(), { deep: true });
-          this.$watch("activeTab", () => this.$nextTick(() => this.updateStickyOffset()));
+          this.$watch("activeTab", (val) => {
+            if (val === "event" || val === "bajet") {
+              localStorage.setItem(this.tabStorageKey, val);
+            }
+            this.$nextTick(() => this.updateStickyOffset());
+          });
 
           this.$nextTick(() => {
             this.updateStickyOffset();
